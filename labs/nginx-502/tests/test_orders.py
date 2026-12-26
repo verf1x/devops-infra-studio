@@ -31,7 +31,7 @@ class Orders(unittest.TestCase):
         result = subprocess.run(args, cwd=self.root, capture_output=True,
                                 text=True, timeout=360)
         self.assertEqual(result.returncode, code, result.stdout + result.stderr)
-        return result.stdout
+        return result.stdout + result.stderr
 
     def cli(self, action, code=0):
         return self.command("bash", "lab.sh", action, LAB, code=code)
