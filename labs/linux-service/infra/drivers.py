@@ -117,7 +117,7 @@ class VirtualBox(Machine):
         self.cmd("createvm", "--name", self.name, "--uuid", self.uid, "--ostype", "Ubuntu_64",
                  "--basefolder", self.work, "--register")
         self.cmd("modifyvm", self.uid, "--memory", self.memory, "--cpus", self.cpus, "--ioapic", "on",
-                 "--nic1", "nat", "--natpf1", f"ssh,tcp,127.0.0.1,{self.port},,22",
+                 "--nic1", "nat", "--nic-type1", "virtio", "--natpf1", f"ssh,tcp,127.0.0.1,{self.port},,22",
                  "--boot1", "disk", "--boot2", "none", "--boot3", "none", "--boot4", "none")
         self.cmd("storagectl", self.uid, "--name", "SATA", "--add", "sata", "--portcount", "2")
         for port, kind, path in [("0", "hdd", disk), ("1", "dvddrive", self.iso)]:
