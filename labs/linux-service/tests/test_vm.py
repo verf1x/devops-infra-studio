@@ -131,6 +131,32 @@ class Commands(Fixture):
         self.assertEqual(image.read_bytes(), b"fixture")
         self.assertFalse((self.lab / ".state/attempt.json").exists())
 
+    @unittest.skipUnless(platform.system() == "Linux", "KVM доступен на Linux")
+    def test_kvm_foreign_disk(self):
+        uid = "8d88d198-8e44-4c5f-887f-03dfa6809164"
+        work = self.lab / ".state" / uid
+        work.mkdir(parents=True)
+        (work / "owner").write_text("kvm:" + uid)
+        record = work.parent / "attempt.json"
+        record.write_text(json.dumps({"provider": "kvm", "id": uid}))
+        self.addCleanup(record.unlink, missing_ok=True)
+        self.env["PATH"] = str(self.root) + os.pathsep + os.environ["PATH"]
+        virsh = self.root / "virsh"
+        virsh.write_text(f"""#!/bin/sh
+case "$3" in
+  list) echo {uid} ;;
+  domname) echo studio-{uid} ;;
+  domblklist) echo "vda {work}/disk.qcow2.backup" ;;
+  dumpxml) echo '<domain><devices><disk device="disk"><source file="{work}/disk.qcow2.backup"/></disk></devices></domain>' ;;
+  destroy|undefine) touch "{self.root}/removed" ;;
+  *) exit 1 ;;
+esac
+""")
+        virsh.chmod(0o755)
+        self.assertIn("Принадлежность", self.cli("destroy", code=2))
+        self.assertFalse((self.root / "removed").exists())
+        self.assertTrue(record.exists())
+
     def test_foreign_attempt(self):
         state = self.lab / ".state"
         state.mkdir()

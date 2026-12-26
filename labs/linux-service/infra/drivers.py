@@ -207,8 +207,10 @@ class KVM(Machine):
     def destroy(self):
         if self.uid not in self.virsh("list", "--all", "--uuid").splitlines():
             return
-        disks = self.virsh("domblklist", self.uid)
-        self.require(self.virsh("domname", self.uid) == self.name and str(self.work / "disk.qcow2") in disks)
+        domain = ET.fromstring(self.virsh("dumpxml", self.uid))
+        disks = domain.findall("./devices/disk[@device='disk']/source")
+        self.require(self.virsh("domname", self.uid) == self.name
+                     and [disk.get("file") for disk in disks] == [str(self.work / "disk.qcow2")])
         if self.running():
             self.virsh("destroy", self.uid)
         self.virsh("undefine", self.uid)
