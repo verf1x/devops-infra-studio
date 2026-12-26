@@ -1,89 +1,265 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1010" viewBox="0 0 1120 1010" role="img" aria-labelledby="title desc">
-<title id="title">DevOps Infra Studio — от идеи до работающего стенда</title>
-<desc id="desc">Автор согласует спецификацию. Агент собирает и проверяет лабораторию. Ученик запускает её из Git, исправляет сбой и повторяет проверку до зачёта.</desc>
-<defs><pattern id="grid" width="23" height="23" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#263951"/></pattern></defs>
-<rect width="1120" height="1010" rx="24" fill="#0b1322"/><rect width="1120" height="1010" fill="url(#grid)"/>
-<g font-family="Arial, sans-serif" fill="#f3f8ff">
-<text x="48" y="50" font-family="Arial" font-size="16" font-weight="700" fill="#58e3bd">ПУТЬ ЛАБОРАТОРИИ                                         </text>
-<text x="46" y="111" font-family="Arial" font-size="55" font-weight="700" fill="#eff6ff">DevOps Infra Studio</text>
-<text x="49" y="150" font-family="Arial" font-size="23" font-weight="400" fill="#c2d0e1">От описания инцидента до самостоятельной проверки решения</text>
-<path d="M922 99l67 -27 67 27v18l-67 27 -67 -27z" fill="#162d44" stroke="#87bfff" stroke-width="2"/><path d="M922 99l67 27 67 -27 M989 126v18 M936 114l10 4" fill="none" stroke="#87bfff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M922 71l67 -27 67 27v18l-67 27 -67 -27z" fill="#162d44" stroke="#87bfff" stroke-width="2"/><path d="M922 71l67 27 67 -27 M989 98v18 M936 86l10 4" fill="none" stroke="#87bfff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M922 43l67 -27 67 27v18l-67 27 -67 -27z" fill="#162d44" stroke="#58e3bd" stroke-width="2"/><path d="M922 43l67 27 67 -27 M989 70v18 M936 58l10 4" fill="none" stroke="#58e3bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="48" y="207" font-family="Arial" font-size="23" font-weight="700" fill="#58e3bd">01   /   Автор и Codex готовят лабораторию</text>
-<rect x="48" y="228" width="235" height="180" rx="15" fill="#142238" stroke="#30435c"/>
-<g transform="translate(66 247) scale(.83)"><path d="M2 0h19l10 10v26H2z M21 0v11h10 M9 18h15 M9 26h11" fill="none" stroke="#58e3bd" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
-</g><text x="231" y="269" font-family="Consolas" font-size="19" font-weight="700" fill="#58e3bd">01</text>
-<text x="65" y="311" font-family="Arial" font-size="23" font-weight="700" fill="#eff6ff">Идея</text>
-<text x="65" y="344" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Автор описывает</text>
-<text x="65" y="369" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">задачу в чате или .md</text>
-<path d="M289 319h16m-6 -6l6 6 -6 6" fill="none" stroke="#58e3bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="311" y="228" width="235" height="180" rx="15" fill="#142238" stroke="#30435c"/>
-<g transform="translate(329 247) scale(.83)"><path d="M6 4h26v32H2V4h4 M11 1h12v7H11z M9 21l5 5 11 -12" fill="none" stroke="#58e3bd" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
-</g><text x="494" y="269" font-family="Consolas" font-size="19" font-weight="700" fill="#58e3bd">02</text>
-<text x="328" y="311" font-family="Arial" font-size="23" font-weight="700" fill="#eff6ff">Спецификация</text>
-<text x="328" y="344" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Автор согласует стенд</text>
-<text x="328" y="369" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">и критерии зачёта</text>
-<path d="M552 319h16m-6 -6l6 6 -6 6" fill="none" stroke="#58e3bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="574" y="228" width="235" height="180" rx="15" fill="#142238" stroke="#30435c"/>
-<g transform="translate(592 247) scale(.83)"><path d="M1 9L18 0l17 9v18l-17 9L1 27z M1 9l17 9 17 -9 M18 18v18 M10 5l16 9" fill="none" stroke="#58e3bd" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
-</g><text x="757" y="269" font-family="Consolas" font-size="19" font-weight="700" fill="#58e3bd">03</text>
-<text x="591" y="311" font-family="Arial" font-size="23" font-weight="700" fill="#eff6ff">Сборка</text>
-<text x="591" y="344" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Codex готовит стенд,</text>
-<text x="591" y="369" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">сбой и самопроверку</text>
-<path d="M815 319h16m-6 -6l6 6 -6 6" fill="none" stroke="#58e3bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="837" y="228" width="235" height="180" rx="15" fill="#142238" stroke="#30435c"/>
-<g transform="translate(855 247) scale(.83)"><path d="M18 0l16 6v11q0 12 -16 20Q2 29 2 17V6z M10 17l6 6 11 -12" fill="none" stroke="#58e3bd" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
-</g><text x="1020" y="269" font-family="Consolas" font-size="19" font-weight="700" fill="#58e3bd">04</text>
-<text x="854" y="311" font-family="Arial" font-size="23" font-weight="700" fill="#eff6ff">Проверка</text>
-<text x="854" y="344" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Другой агент проверяет</text>
-<text x="854" y="369" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">сбой, решение и сброс</text>
-<text x="49" y="443" font-family="Arial" font-size="18" font-weight="700" fill="#58e3bd">Practice</text>
-<text x="128" y="443" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">— причина сбоя скрыта</text>
-<text x="410" y="443" font-family="Arial" font-size="18" font-weight="700" fill="#58e3bd">Author</text>
-<text x="478" y="443" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">— видны механизм сбоя и решение</text>
-<rect x="48" y="468" width="1024" height="79" rx="14" fill="#142e37" stroke="#2a625f"/>
-<path d="M83 488v36 M83 511q25 0 25 -17" fill="none" stroke="#58e3bd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="83" cy="489" r="5" fill="#142e37" stroke="#58e3bd" stroke-width="3"/><circle cx="83" cy="525" r="5" fill="#142e37" stroke="#58e3bd" stroke-width="3"/><circle cx="108" cy="492" r="5" fill="#142e37" stroke="#58e3bd" stroke-width="3"/><text x="137" y="502" font-family="Arial" font-size="23" font-weight="700" fill="#58e3bd">Библиотека в Git</text>
-<text x="137" y="529" font-family="Arial" font-size="18" font-weight="400" fill="#eff6ff">После слияния PR лабораторию можно запускать повторно без Codex.</text>
-<path d="M1031 489v35m-10 -10l10 10 10 -10" fill="none" stroke="#87bfff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="48" y="597" font-family="Arial" font-size="23" font-weight="700" fill="#87bfff">02   /   Ученик работает в своём терминале</text>
-<rect x="48" y="618" width="235" height="180" rx="15" fill="#142238" stroke="#30435c"/>
-<g transform="translate(66 637) scale(.83)"><path d="M1 2h36v31H1z M8 11l6 6 -6 6 M20 24h9" fill="none" stroke="#87bfff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
-</g><text x="231" y="659" font-family="Consolas" font-size="19" font-weight="700" fill="#87bfff">01</text>
-<text x="65" y="701" font-family="Arial" font-size="23" font-weight="700" fill="#eff6ff">Запуск</text>
-<text x="65" y="734" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Скрипт проверяет,</text>
-<text x="65" y="759" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">чего не хватает</text>
-<path d="M289 709h16m-6 -6l6 6 -6 6" fill="none" stroke="#87bfff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="311" y="618" width="235" height="180" rx="15" fill="#142238" stroke="#30435c"/>
-<g transform="translate(329 637) scale(.83)"><path d="M2 2h33v13H2z M2 22h33v13H2z M8 9h3 M8 29h3 M24 9h5 M24 29h5" fill="none" stroke="#87bfff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
-</g><text x="494" y="659" font-family="Consolas" font-size="19" font-weight="700" fill="#87bfff">02</text>
-<text x="328" y="701" font-family="Arial" font-size="23" font-weight="700" fill="#eff6ff">Стенд</text>
-<text x="328" y="734" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Контейнеры или ВМ</text>
-<text x="328" y="759" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">с учебным сбоем</text>
-<path d="M552 709h16m-6 -6l6 6 -6 6" fill="none" stroke="#87bfff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="574" y="618" width="235" height="180" rx="15" fill="#142238" stroke="#30435c"/>
-<g transform="translate(592 637) scale(.83)"><path d="M1 30l11 -11a13 13 0 0 1 16 -18l-9 9 7 7 9 -9a13 13 0 0 1 -18 16L6 35z" fill="none" stroke="#87bfff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
-</g><text x="757" y="659" font-family="Consolas" font-size="19" font-weight="700" fill="#87bfff">03</text>
-<text x="591" y="701" font-family="Arial" font-size="23" font-weight="700" fill="#eff6ff">Диагностика</text>
-<text x="591" y="734" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Ученик ищет причину</text>
-<text x="591" y="759" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">и исправляет сбой</text>
-<path d="M815 709h16m-6 -6l6 6 -6 6" fill="none" stroke="#87bfff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="837" y="618" width="235" height="180" rx="15" fill="#142238" stroke="#30435c"/>
-<g transform="translate(855 637) scale(.83)"><path d="M34 10A17 17 0 1 0 35 21 M10 17l7 7L36 2" fill="none" stroke="#87bfff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
-</g><text x="1020" y="659" font-family="Consolas" font-size="19" font-weight="700" fill="#87bfff">04</text>
-<text x="854" y="701" font-family="Arial" font-size="23" font-weight="700" fill="#eff6ff">Самопроверка</text>
-<text x="854" y="734" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Скрипт проверяет</text>
-<text x="854" y="759" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">каждый критерий</text>
-<rect x="48" y="825" width="1024" height="147" rx="14" fill="#080f19" stroke="#30435c"/>
-<text x="71" y="861" font-family="Consolas" font-size="20" font-weight="700" fill="#87bfff">$ ./lab.sh start saint-john</text>
-<text x="71" y="897" font-family="Consolas" font-size="20" font-weight="700" fill="#87bfff">$ ./lab.sh check saint-john</text>
-<text x="505" y="862" font-family="Consolas" font-size="19" font-weight="700" fill="#ffd485">1</text>
-<text x="572" y="862" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Нет зачёта. Исправьте и повторите check</text>
-<text x="505" y="897" font-family="Consolas" font-size="19" font-weight="700" fill="#58e3bd">0</text>
-<text x="572" y="897" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Все критерии выполнены</text>
-<path d="M70 916H1050" fill="none" stroke="#29394d" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="71" y="950" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">hint  ·  подсказка</text>
-<text x="354" y="950" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">reset  ·  начать заново</text>
-<text x="690" y="950" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">destroy  ·  удалить стенд</text>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1030" viewBox="0 0 720 1030">
+<title>Как создать и пройти лабораторию?</title>
+<!-- Icons: ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+—-
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+ -->
+<style>
+text{font:600 20px Manrope,sans-serif;fill:#39352f}
+.title{font-weight:800;font-size:33px}
+.head{font-weight:800;font-size:25px}
+.note{font-size:17px;fill:#6d665c}
+.cmd{font:500 19px 'JetBrains Mono',monospace}
+</style>
+<rect width="720" height="1030" fill="#f1eee7"/>
+<text x="28" y="51" class="title">Как создать и пройти лабораторию?</text>
+<rect x="22" y="76" width="676" height="368" rx="18" fill="#fbfaf7" stroke="#e4dfd4"/>
+<text x="46" y="116" class="head">Автор готовит лабораторию с Codex</text>
+<!-- @license lucide-static v1.94.0 - ISC -->
+<svg x="49" y="146" color="#39352f"
+  class="lucide lucide-file-text"
+  xmlns="http://www.w3.org/2000/svg"
+  width="34"
+  height="34"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#665e54"
+  stroke-width="1.7"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+  <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</svg>
+
+<text x="108" y="161" class="">Опишите инцидент в чате или в файле .md.</text>
+<text x="108" y="185" class="note">Согласуйте стенд и критерии зачёта через $lab-spec.</text>
+<path d="M66 186 V217 m-5 -6 l5 6 5 -6" fill="none" stroke="#d65326" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- @license lucide-static v1.94.0 - ISC -->
+<svg x="49" y="224" color="#39352f"
+  class="lucide lucide-search"
+  xmlns="http://www.w3.org/2000/svg"
+  width="34"
+  height="34"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#665e54"
+  stroke-width="1.7"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m21 21-4.34-4.34" />
+  <circle cx="11" cy="11" r="8" />
+</svg>
+
+<text x="108" y="239" class="">Выберите режим работы.</text>
+<text x="108" y="263" class="note">Practice скрывает причину. Author показывает причину и решение.</text>
+<path d="M66 264 V295 m-5 -6 l5 6 5 -6" fill="none" stroke="#d65326" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- @license lucide-static v1.94.0 - ISC -->
+<svg x="49" y="302" color="#39352f"
+  class="lucide lucide-boxes"
+  xmlns="http://www.w3.org/2000/svg"
+  width="34"
+  height="34"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#665e54"
+  stroke-width="1.7"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3z" />
+  <path d="m7 16.5-4.74-2.85" />
+  <path d="m7 16.5 5-3" />
+  <path d="M7 16.5v5.17" />
+  <path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5z" />
+  <path d="m17 16.5-5-3" />
+  <path d="m17 16.5 4.74-2.85" />
+  <path d="M17 16.5v5.17" />
+  <path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0z" />
+  <path d="M12 8 7.26 5.15" />
+  <path d="m12 8 4.74-2.85" />
+  <path d="M12 13.5V8" />
+</svg>
+
+<text x="108" y="317" class="">Подтвердите спецификацию и вызовите $lab-build.</text>
+<text x="108" y="341" class="note">Codex подготовит стенд, учебный сбой и самопроверку.</text>
+<path d="M66 342 V373 m-5 -6 l5 6 5 -6" fill="none" stroke="#d65326" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- @license lucide-static v1.94.0 - ISC -->
+<svg x="49" y="380" color="#39352f"
+  class="lucide lucide-shield-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="34"
+  height="34"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#665e54"
+  stroke-width="1.7"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="m9 12 2 2 4-4" />
+</svg>
+
+<text x="108" y="395" class="">Запустите $lab-validate в отдельной сессии.</text>
+<text x="108" y="419" class="note">Агент проверит сбой, решение и сброс на чистой копии.</text>
+<rect x="22" y="460" width="676" height="84" rx="18" fill="#f7e5da" stroke="#e4dfd4"/>
+<path d="M66 420 V478 m-5 -6 l5 6 5 -6" fill="none" stroke="#d65326" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- @license lucide-static v1.94.0 - ISC -->
+<svg x="49" y="485" color="#39352f"
+  class="lucide lucide-git-branch"
+  xmlns="http://www.w3.org/2000/svg"
+  width="34"
+  height="34"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#665e54"
+  stroke-width="1.7"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M15 6a9 9 0 0 0-9 9V3" />
+  <circle cx="18" cy="6" r="3" />
+  <circle cx="6" cy="18" r="3" />
+</svg>
+
+<text x="108" y="500" class="">После слияния PR лаборатория доступна в Git.</text>
+<text x="108" y="524" class="note">Её можно запускать повторно без Codex.</text>
+<rect x="22" y="560" width="676" height="378" rx="18" fill="#fbfaf7" stroke="#e4dfd4"/>
+<text x="108" y="602" class="head">Ученик проходит лабораторию в Bash</text>
+<path d="M66 525 V627 m-5 -6 l5 6 5 -6" fill="none" stroke="#d65326" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- @license lucide-static v1.94.0 - ISC -->
+<svg x="49" y="634" color="#39352f"
+  class="lucide lucide-terminal"
+  xmlns="http://www.w3.org/2000/svg"
+  width="34"
+  height="34"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#665e54"
+  stroke-width="1.7"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 19h8" />
+  <path d="m4 17 6-6-6-6" />
+</svg>
+
+<text x="108" y="646" class="cmd">./lab.sh start saint-john</text>
+<text x="108" y="672" class="note">Скрипт проверит окружение и запустит стенд.</text>
+<path d="M66 674 V706 m-5 -6 l5 6 5 -6" fill="none" stroke="#d65326" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- @license lucide-static v1.94.0 - ISC -->
+<svg x="49" y="713" color="#39352f"
+  class="lucide lucide-server"
+  xmlns="http://www.w3.org/2000/svg"
+  width="34"
+  height="34"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#665e54"
+  stroke-width="1.7"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="20" height="8" x="2" y="2" rx="2" ry="2" />
+  <rect width="20" height="8" x="2" y="14" rx="2" ry="2" />
+  <line x1="6" x2="6.01" y1="6" y2="6" />
+  <line x1="6" x2="6.01" y1="18" y2="18" />
+</svg>
+
+<text x="108" y="728" class="">Войдите на стенд по команде из терминала.</text>
+<text x="108" y="752" class="note">Найдите и исправьте сбой в контейнере или на ВМ.</text>
+<path d="M66 753 V785 m-5 -6 l5 6 5 -6" fill="none" stroke="#d65326" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- @license lucide-static v1.94.0 - ISC -->
+<svg x="49" y="792" color="#39352f"
+  class="lucide lucide-list-checks"
+  xmlns="http://www.w3.org/2000/svg"
+  width="34"
+  height="34"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#665e54"
+  stroke-width="1.7"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M13 5h8" />
+  <path d="M13 12h8" />
+  <path d="M13 19h8" />
+  <path d="m3 17 2 2 4-4" />
+  <path d="m3 7 2 2 4-4" />
+</svg>
+
+<text x="108" y="805" class="cmd">./lab.sh check saint-john</text>
+<text x="108" y="831" class="note">Запустите проверку на хосте.</text>
+<path d="M66 832 V867 m-5 -6 l5 6 5 -6" fill="none" stroke="#d65326" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- @license lucide-static v1.94.0 - ISC -->
+<svg x="49" y="874" color="#39352f"
+  class="lucide lucide-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="34"
+  height="34"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#665e54"
+  stroke-width="1.7"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 6 9 17l-5-5" />
+</svg>
+
+<text x="108" y="898" class="">Код 0 · Зачёт. Все критерии выполнены.</text>
+<path d="M412 809 H650 V729 H573" fill="none" stroke="#988f82" stroke-width="2.5" stroke-dasharray="6 5"/><path d="M580 723 L573 729 580 735" fill="none" stroke="#988f82" stroke-width="3"/>
+<text x="415" y="796" class="note">Код 1 · Повторите проверку</text>
+<text x="52" y="974" class="cmd">hint</text>
+<text x="52" y="999" class="note">Подсказка</text>
+<text x="273" y="974" class="cmd">reset</text>
+<text x="273" y="999" class="note">Начать заново</text>
+<text x="494" y="974" class="cmd">destroy</text>
+<text x="494" y="999" class="note">Удалить стенд</text>
+</svg>

@@ -40,6 +40,6 @@
 
 Подтвердите версию спецификации в чате. Затем вызовите [`$lab-build`](.agents/skills/lab-build/SKILL.md) для сборки и [`$lab-validate`](.agents/skills/lab-validate/SKILL.md) в отдельной сессии для проверки из чистой копии.
 
-[![Как автор готовит лабораторию, а ученик запускает стенд и проверяет решение](docs/learning-studio.svg)](docs/learning-studio.svg)
+[![Как автор готовит лабораторию, а ученик запускает стенд и проверяет решение](docs/learning-studio.png)](docs/learning-studio.png)
 
 [Спецификация первой версии](docs/studio-v1.md) · [Словарь](GLOSSARY.md) · [Следующий этап — ВМ и контейнеры в одном стенде](https://github.com/verf1x/devops-infra-studio/issues/3)
