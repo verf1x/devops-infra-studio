@@ -32,8 +32,8 @@ class Studio(unittest.TestCase):
             shutil.copy(file, self.root)
         shutil.copytree(ROOT / "labs", self.root / "labs", ignore=shutil.ignore_patterns(".state"))
 
-    def cli(self, shell, action, *options, code=0, **env):
-        args = [action] + ([] if action == "list" else ["saint-john"]) + list(options)
+    def cli(self, shell, action, *options, code=0, lab_id="saint-john", **env):
+        args = [action] + ([] if action == "list" else [lab_id]) + list(options)
         result = subprocess.run(SHELLS[shell] + args, cwd=self.root, env={**os.environ, **env},
                                 capture_output=True, encoding="utf-8", errors="replace", timeout=180)
         output = result.stdout + result.stderr
@@ -96,6 +96,40 @@ class Studio(unittest.TestCase):
         data.pop("hint", None)
         manifest.write_text(json.dumps(data))
         self.assertIn("Подсказки нет", self.cli("bash", "hint", **env))
+
+    def test_versioned_package(self):
+        package = self.root / "labs/sample"
+        runner = package / "infra/local/run.py"
+        runner.parent.mkdir(parents=True)
+        runner.write_text("import sys\nprint('sample', sys.argv[1])\n")
+        manifest = {
+            "id": "sample", "spec_version": 2, "title": "Пример", "goal": "Найдите ошибку.",
+            "providers": {"local": {"tools": "demo", "hosts": ["Linux"], "architectures": ["x86_64"],
+                                    "memory_mib": 64, "disk_mib": 10, "ports": [], "verified": []}},
+        }
+        (package / "lab.yaml").write_text(json.dumps(manifest))
+        spec = package / "spec.md"
+        spec.write_text("---\nversion: 2\nstatus: approved\n---\n")
+        for shell in SHELLS:
+            self.assertIn("sample", self.cli(shell, "list"))
+            self.assertIn("sample start", self.cli(shell, "start", lab_id="sample"))
+
+        def refused(contents):
+            spec.write_text(contents)
+            for shell in SHELLS:
+                for action in ("start", "reset"):
+                    with self.subTest(spec=contents, shell=shell, action=action):
+                        self.assertIn("spec.md", self.cli(shell, action, lab_id="sample", code=2))
+
+        for header in ("version: 3\nstatus: approved", "version: 2\nstatus: draft"):
+            refused(f"---\n{header}\n---\n")
+            for shell in SHELLS:
+                self.assertIn("sample destroy", self.cli(shell, "destroy", lab_id="sample"))
+
+        del manifest["spec_version"]
+        (package / "lab.yaml").write_text(json.dumps(manifest))
+        refused("---\nversion: 2\nstatus: approved\n---\n")
+        refused("# Sample\n")
 
     def learner(self, name, command):
         return subprocess.check_output(

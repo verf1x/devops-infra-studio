@@ -8,4 +8,9 @@ For each new kind of change, agree with the owner on what to test and where, the
 | Lab commands | lab.ps1 and lab.sh | CLI output and exit codes, including missing dependencies, catalog and hints | Internal functions |
 | Container exercise | Real Docker Compose in an isolated copy | Learner access, symptom, workarounds, fix, reset and scoped cleanup | Other hypervisors |
 
-Run `python -X utf8 labs/saint-john/tests/test_studio.py -v`. The lifecycle suite requires Docker with Linux containers. Run each available shell on its target host and report skips.
+Run each available shell on its target host and report skips.
+
+- Saint John: `python -X utf8 labs/saint-john/tests/test_studio.py -v`.
+- HTTP 502: `python -X utf8 labs/nginx-502/tests/test_grade.py -v` for the HTTP checker and `python -X utf8 labs/nginx-502/tests/test_orders.py -v` for the Linux x86-64 lifecycle. Reserve localhost ports 18080, 19090 and 13000 for this suite. Run only one copy at a time.
+
+Both lifecycle suites require Docker with Linux containers and Compose.
