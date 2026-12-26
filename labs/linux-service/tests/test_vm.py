@@ -74,6 +74,61 @@ class Commands(Fixture):
             self.assertNotIn("VirtualBox", out)
             self.assertFalse((self.lab / ".state/attempt.json").exists())
 
+    def hyperv_module(self):
+        module = self.root / "Hyper-V/Hyper-V.psm1"
+        module.parent.mkdir()
+        self.env["PSModulePath"] = str(self.root) + os.pathsep + os.environ.get("PSModulePath", "")
+        return module
+
+    @unittest.skipUnless(os.name == "nt", "Нужен Windows PowerShell")
+    def test_hyperv_preflight(self):
+        module = self.hyperv_module()
+        for host, message, unrelated in [
+            ("throw 'denied'", "Get-VMHost", "Default Switch"),
+            ("return 1", "Default Switch", "Get-VMHost"),
+        ]:
+            with self.subTest(message=message):
+                module.write_text(f"function Get-VMHost {{ {host} }}\nfunction Get-VMSwitch {{}}")
+                out = self.cli("start", "--provider", "hyperv", shell=SHELLS[0], code=2)
+                self.assertIn(message, out)
+                self.assertNotIn(unrelated, out)
+                self.assertFalse((self.lab / ".state/attempt.json").exists())
+
+    def hyperv_attempt(self, ready):
+        uid = "8d88d198-8e44-4c5f-887f-03dfa6809164"
+        work = self.lab / ".state" / uid
+        work.mkdir(parents=True)
+        record = work.parent / "attempt.json"
+        record.write_text(json.dumps({"provider": "hyperv", "id": uid, "ready": ready}))
+        self.addCleanup(record.unlink, missing_ok=True)
+        (work / "owner").write_text("hyperv:" + uid)
+        module = self.hyperv_module()
+        self.env["VM_PATH"] = str(work / ("studio-" + uid))
+        self.env["VM_NAME"] = "studio-" + uid
+        return module, work
+
+    @unittest.skipUnless(os.name == "nt", "Нужен Windows PowerShell")
+    def test_hyperv_address_without_kvp(self):
+        module, work = self.hyperv_attempt(ready=True)
+        module.write_text("""
+function Get-VM { [pscustomobject]@{Name=$env:VM_NAME; Path=$env:VM_PATH; State='Running'} }
+function Get-VMNetworkAdapter { [pscustomobject]@{MacAddress='00155D010203'; IPAddresses=@()} }
+function Get-NetNeighbor {
+    [pscustomobject]@{LinkLayerAddress='00-15-5D-01-02-04'; IPAddress='172.20.1.4'}
+    [pscustomobject]@{LinkLayerAddress='00-15-5D-01-02-03'; IPAddress='172.20.1.3'}
+}
+""")
+        self.assertIn("ssh -F", self.cli("status"))
+        self.assertIn("HostName 172.20.1.3", (work / "ssh.config").read_text(encoding="utf-8"))
+
+    @unittest.skipUnless(os.name == "nt", "Нужен Windows PowerShell")
+    def test_hyperv_renamed_vm(self):
+        module, work = self.hyperv_attempt(ready=False)
+        module.write_text("function Get-VM { [pscustomobject]@{Name='renamed'; Path=$env:VM_PATH} }")
+        out = self.cli("destroy", code=2)
+        self.assertIn("Принадлежность", out)
+        self.assertTrue((work.parent / "attempt.json").exists())
+        self.assertTrue((work / "owner").exists())
 
     def test_select(self):
         for shell in SHELLS:

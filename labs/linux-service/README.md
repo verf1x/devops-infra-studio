@@ -23,9 +23,11 @@ python3 -m pip install -r labs/linux-service/requirements.txt
 | `vmware` | Windows, Linux | Workstation, vmrun, vmware-vdiskmanager и NAT | [VMDK](https://cloud-images.ubuntu.com/releases/noble/release-20261213/ubuntu-24.04-server-cloudimg-amd64.vmdk) |
 | `virtualbox` | Windows, Linux, macOS | VirtualBox 7 с VBoxManage, NAT с локальным портом SSH | VMDK |
 | `kvm` | Linux | Доступ к /dev/kvm, virsh и virt-install для qemu:///system, qemu-img, сеть default с NAT и DHCP. Службе libvirt нужен доступ к пути рабочей копии. | [QCOW2 с расширением .img](https://cloud-images.ubuntu.com/releases/noble/release-20261213/ubuntu-24.04-server-cloudimg-amd64.img) |
-| `hyperv` | Windows | Модуль Hyper-V в Windows PowerShell, Default Switch, права управления ВМ и qemu-img | .img |
+| `hyperv` | Windows | Модуль Hyper-V в Windows PowerShell, Default Switch, права управления ВМ, qemu-img и штатная утилита fsutil | .img |
 | `fusion` | macOS Intel | Fusion, vmrun, vmware-vdiskmanager и NAT | VMDK |
 | `parallels` | macOS Intel | Parallels Desktop с prlctl и prl_convert, общая сеть, qemu-img | VMDK |
+
+Для Hyper-V проверьте доступ командой `Get-VMHost` в Windows PowerShell. Если она сообщает о нехватке прав, откройте PowerShell от имени администратора. Убедитесь, что `Get-VMSwitch` показывает Default Switch, а `qemu-img --version` выводит версию. При запуске `fsutil` снимает атрибут разреженного файла с копии диска VHDX, иначе Hyper-V может отклонить её с кодом `0xC03A001A`.
 
 На Windows 11 с VirtualBox 7.1.8 гостевая ОС с двумя vCPU периодически зависала при загрузке. Поэтому этот вариант выделяет один виртуальный процессор. Настройки процессора хоста остаются прежними.
 
