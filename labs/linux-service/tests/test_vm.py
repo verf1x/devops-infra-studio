@@ -63,7 +63,11 @@ class Commands(Fixture):
 
     def test_workstation(self):
         for shell in SHELLS:
-            self.assertIn("VMware Workstation", self.cli("list", shell=shell))
+            lines = self.cli("list", shell=shell).splitlines()
+            workstation = [line for line in lines if line.strip().startswith("vmware —")]
+            self.assertEqual(len(workstation), 1)
+            self.assertIn("VMware Workstation", workstation[0])
+            self.assertIn("Windows 11 Pro 26H2 x86-64, VMware Workstation 25.0.0 build-24995812", workstation[0])
             out = self.cli("start", "--provider", "vmware", shell=shell, code=2)
             self.assertIn("vmware", out.lower())
             self.assertNotIn("Docker", out)
@@ -187,6 +191,7 @@ class RealVM(Fixture):
         self.assertIn("штатная работа", out)
         self.cli("destroy")
         self.assertFalse((self.lab / ".state/attempt.json").exists())
+        self.assert_image_intact()
 
     def test_guest(self):
         output = self.cli("start", "--provider", self.provider)
@@ -215,6 +220,9 @@ class RealVM(Fixture):
         self.cli("destroy")
         self.cli("check", code=2)
         self.assertFalse((self.lab / ".state/attempt.json").exists())
+        self.assert_image_intact()
+
+    def assert_image_intact(self):
         data = json.loads((self.lab / "lab.yaml").read_text(encoding="utf-8"))
         suffix = data["providers"][self.provider]["image"]
         image = Path(self.env["STUDIO_IMAGE_DIR"]) / f"ubuntu-24.04-server-cloudimg-amd64.{suffix}"
