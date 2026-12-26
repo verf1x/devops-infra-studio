@@ -1,7 +1,10 @@
 # Testing strategy
 
+For each new kind of change, agree with the owner on what to test and where, then add a row for future tasks.
+
 | Kind of change | Where it is checked | Kind of test | Not tested |
 | --- | --- | --- | --- |
+| Agent skills | Independent session with temporary files | Run representative scenarios and check responses and file changes. Add automated tests for any accompanying scripts. | Live infrastructure unless covered separately |
 | Lab commands | lab.ps1 and lab.sh | CLI output and exit codes, including missing dependencies, catalog and hints | Internal functions |
 | Container exercise | Real Docker Compose in an isolated copy | Learner access, symptom, workarounds, fix, reset and scoped cleanup | Other hypervisors |
 
