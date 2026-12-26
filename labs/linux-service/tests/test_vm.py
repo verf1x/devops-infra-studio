@@ -54,11 +54,16 @@ class Fixture(unittest.TestCase):
 
 
 class Commands(Fixture):
+    def test_virtualbox_catalog(self):
+        for shell in SHELLS:
+            lines = self.cli("list", shell=shell).splitlines()
+            box = [line for line in lines if line.strip().startswith("virtualbox —")]
+            self.assertEqual(len(box), 1)
+            self.assertIn("1 vCPU на Windows, 2 vCPU на Linux и macOS", box[0])
+
     def test_workstation(self):
         for shell in SHELLS:
-            catalog = self.cli("list", shell=shell)
-            self.assertIn("VMware Workstation", catalog)
-            self.assertIn("1 vCPU на Windows, 2 vCPU на Linux и macOS", catalog)
+            self.assertIn("VMware Workstation", self.cli("list", shell=shell))
             out = self.cli("start", "--provider", "vmware", shell=shell, code=2)
             self.assertIn("vmware", out.lower())
             self.assertNotIn("Docker", out)

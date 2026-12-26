@@ -116,8 +116,9 @@ class VirtualBox(Machine):
         self.cmd("modifymedium", "disk", disk, "--resize", self.disk_mib)
         self.cmd("createvm", "--name", self.name, "--uuid", self.uid, "--ostype", "Ubuntu_64",
                  "--basefolder", self.work, "--register")
+        forward = f"ssh,tcp,127.0.0.1,{self.port},,22"
         self.cmd("modifyvm", self.uid, "--memory", self.memory, "--cpus", self.cpus, "--ioapic", "on",
-                 "--nic1", "nat", "--nic-type1", "virtio", "--natpf1", f"ssh,tcp,127.0.0.1,{self.port},,22",
+                 "--nic1", "nat", "--nic-type1", "virtio", "--natpf1", forward,
                  "--boot1", "disk", "--boot2", "none", "--boot3", "none", "--boot4", "none")
         self.cmd("storagectl", self.uid, "--name", "IDE", "--add", "ide", "--controller", "PIIX4")
         for port, kind, path in [("0", "hdd", disk), ("1", "dvddrive", self.iso)]:
@@ -125,6 +126,17 @@ class VirtualBox(Machine):
                      "--device", "0", "--type", kind, "--medium", path)
         self.cmd("modifyvm", self.uid, "--uart1", "0x3f8", "4", "--uart-mode1", "file", self.work / "serial.log")
         self.cmd("startvm", self.uid, "--type", "headless")
+        # VirtualBox may report success even when NAT failed to bind at startup.
+        # Check the host listener here. SSH still verifies the pinned guest key.
+        for attempt in range(2):
+            try:
+                with socket.create_connection(("127.0.0.1", self.port), timeout=2):
+                    return
+            except OSError as exc:
+                if attempt:
+                    raise LabError(f"VirtualBox не открыл порт SSH 127.0.0.1:{self.port}.") from exc
+                self.cmd("controlvm", self.uid, "natpf1", "delete", "ssh")
+                self.cmd("controlvm", self.uid, "natpf1", forward)
 
     def info(self):
         return self.cmd("showvminfo", self.uid, "--machinereadable")
