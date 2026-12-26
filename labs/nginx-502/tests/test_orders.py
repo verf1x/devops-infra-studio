@@ -62,6 +62,7 @@ class Orders(unittest.TestCase):
 
     def test_busy_port(self):
         with socket.socket() as listener:
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             listener.bind(("127.0.0.1", 18080))
             listener.listen()
             self.assertIn("18080", self.cli("start", code=2))
