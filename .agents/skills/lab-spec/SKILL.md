@@ -23,8 +23,10 @@ examples before saving or quoting anything. Never echo raw input or a sensitive 
 - From chat, propose a short, spoiler-free lowercase slug such as `nginx-502`.
   Pick an ID unused in both `ideas/` and `labs/` for a new lab. Save the original
   description with those substitutions in `ideas/<id>.md`.
-- From `ideas/<id>.md`, reuse the filename stem only if it is a single safe
-  path component and the lab ID is free. Sanitize in memory. If the source
+- From `ideas/<id>.md`, reuse the stem only if it is a single safe path
+  component, contains no spoilers or sensitive data and the lab ID is free.
+  Otherwise choose a neutral ID unused in both `ideas/` and `labs/` without
+  echoing the filename or renaming the source. Sanitize in memory. If the source
   contains sensitive data, warn the author and exclude it from commits.
   Edit the source only with permission, preserving unrelated content.
 
@@ -48,4 +50,4 @@ rejects a plausible shortcut without prescribing the fix.
 ## Review
 
 Follow [the review rules](references/approval.md) before presenting a new
-draft. Pass along whether the idea already reveals the answer.
+draft. Flag an answer revealed by either the filename or the description.
