@@ -1,0 +1,2 @@
+pycdlib==1.14.0
+psutil==6.1.1

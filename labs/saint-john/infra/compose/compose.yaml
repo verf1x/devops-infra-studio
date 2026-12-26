@@ -1,0 +1,29 @@
+services:
+  lab:
+    build:
+      context: ../..
+      dockerfile: infra/compose/Dockerfile
+    image: devops-infra-studio/saint-john:1
+    pull_policy: never
+    container_name: ${ATTEMPT:?}
+    init: true
+    network_mode: none
+    cpus: 0.5
+    mem_limit: 128m
+    pids_limit: 64
+    security_opt: [no-new-privileges:true]
+    labels:
+      studio.attempt: ${ATTEMPT:?}
+    volumes:
+      - journal:/lab-data
+    healthcheck:
+      test: ["CMD", "test", "-f", "/run/ready"]
+      interval: 1s
+      timeout: 2s
+      retries: 12
+
+volumes:
+  journal:
+    name: ${ATTEMPT:?}-journal
+    labels:
+      studio.attempt: ${ATTEMPT:?}

@@ -1,0 +1,104 @@
+{
+  "id": "linux-service",
+  "title": "Восстановление HTTP-службы Linux",
+  "goal": "Восстановите ответ studio-ready на http://127.0.0.1:8080/ внутри ВМ. Служба должна пережить перезагрузку.",
+  "hint": "Сравните состояние службы сейчас и при загрузке гостевой ОС.",
+  "images": {
+    "vmdk": "b96aab91c1eb75bb7f3bb74879190a2e22d19bac10623049c86ada6788927cd5",
+    "img": "ce8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2"
+  },
+  "providers": {
+    "vmware": {
+      "hosts": [
+        "Windows",
+        "Linux"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "tools": "VMware Workstation · vmrun и vmware-vdiskmanager, OpenSSH, pycdlib, psutil, 2 vCPU",
+      "memory_mib": 2048,
+      "disk_mib": 10240,
+      "verified": ["Windows 11 Pro 26H2 x86-64, VMware Workstation 25.0.0 build-24995812"],
+      "image": "vmdk",
+      "cpus": 2
+    },
+    "virtualbox": {
+      "hosts": [
+        "Windows",
+        "Linux",
+        "Darwin"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "tools": "VirtualBox · VBoxManage, OpenSSH, pycdlib, psutil, 1 vCPU на Windows, 2 vCPU на Linux и macOS",
+      "cpus_by_host": {"Windows": 1},
+      "memory_mib": 2048,
+      "disk_mib": 10240,
+      "verified": ["Windows 11 Pro 26H2 x86-64, VirtualBox 7.1.8 r168469"],
+      "image": "vmdk",
+      "cpus": 2
+    },
+    "kvm": {
+      "hosts": [
+        "Linux"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "tools": "KVM/libvirt · virsh, virt-install, qemu-img, OpenSSH, pycdlib, psutil, 2 vCPU",
+      "memory_mib": 2048,
+      "disk_mib": 10240,
+      "verified": [
+        "Ubuntu 24.04.2 x86-64 в WSL2 5.15.167.4, KVM, libvirt 10.0.0, QEMU 8.2.2",
+        "Ubuntu 24.04.5 x86-64 в контейнере на Arch Linux в WSL2 6.6.87.2, KVM, libvirt 10.0.0, QEMU 8.2.2"
+      ],
+      "image": "img",
+      "cpus": 2
+    },
+    "hyperv": {
+      "hosts": [
+        "Windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "tools": "Hyper-V · PowerShell Hyper-V, Default Switch, qemu-img, fsutil, OpenSSH, pycdlib, psutil, 2 vCPU",
+      "memory_mib": 2048,
+      "disk_mib": 10240,
+      "verified": ["Windows 11 Pro 26H2 x86-64 (26300.10253), Hyper-V VMMS 10.0.26100.9949, qemu-img 11.2.0"],
+      "image": "img",
+      "cpus": 2
+    },
+    "fusion": {
+      "hosts": [
+        "Darwin"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "tools": "VMware Fusion · vmrun и vmware-vdiskmanager, OpenSSH, pycdlib, psutil, 2 vCPU",
+      "memory_mib": 2048,
+      "disk_mib": 10240,
+      "verified": [],
+      "image": "vmdk",
+      "cpus": 2
+    },
+    "parallels": {
+      "hosts": [
+        "Darwin"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "tools": "Parallels Desktop · prlctl, prl_convert и qemu-img, OpenSSH, pycdlib, psutil, 2 vCPU",
+      "memory_mib": 2048,
+      "disk_mib": 10240,
+      "verified": [],
+      "image": "vmdk",
+      "cpus": 2
+    }
+  },
+  "spec_version": 2
+}
