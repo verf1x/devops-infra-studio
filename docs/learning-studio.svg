@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1010" viewBox="0 0 1120 1010" role="img" aria-labelledby="title desc">
-<title id="title">Learning Studio — от идеи до работающего стенда</title>
+<title id="title">DevOps Infra Studio — от идеи до работающего стенда</title>
 <desc id="desc">Автор согласует спецификацию. Агент собирает и проверяет лабораторию. Ученик запускает её из Git, исправляет сбой и повторяет проверку до зачёта.</desc>
 <defs><pattern id="grid" width="23" height="23" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#263951"/></pattern></defs>
 <rect width="1120" height="1010" rx="24" fill="#0b1322"/><rect width="1120" height="1010" fill="url(#grid)"/>
 <g font-family="Arial, sans-serif" fill="#f3f8ff">
-<text x="48" y="50" font-family="Arial" font-size="16" font-weight="700" fill="#58e3bd">DEVOPS  /  INFRA STUDIO                                         </text>
-<text x="46" y="111" font-family="Arial" font-size="55" font-weight="700" fill="#eff6ff">Learning Studio</text>
-<text x="49" y="150" font-family="Arial" font-size="23" font-weight="400" fill="#c2d0e1">От идеи в Markdown до стенда, который можно сломать и починить</text>
+<text x="48" y="50" font-family="Arial" font-size="16" font-weight="700" fill="#58e3bd">ПУТЬ ЛАБОРАТОРИИ                                         </text>
+<text x="46" y="111" font-family="Arial" font-size="55" font-weight="700" fill="#eff6ff">DevOps Infra Studio</text>
+<text x="49" y="150" font-family="Arial" font-size="23" font-weight="400" fill="#c2d0e1">От описания инцидента до самостоятельной проверки решения</text>
 <path d="M922 99l67 -27 67 27v18l-67 27 -67 -27z" fill="#162d44" stroke="#87bfff" stroke-width="2"/><path d="M922 99l67 27 67 -27 M989 126v18 M936 114l10 4" fill="none" stroke="#87bfff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M922 71l67 -27 67 27v18l-67 27 -67 -27z" fill="#162d44" stroke="#87bfff" stroke-width="2"/><path d="M922 71l67 27 67 -27 M989 98v18 M936 86l10 4" fill="none" stroke="#87bfff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M922 43l67 -27 67 27v18l-67 27 -67 -27z" fill="#162d44" stroke="#58e3bd" stroke-width="2"/><path d="M922 43l67 27 67 -27 M989 70v18 M936 58l10 4" fill="none" stroke="#58e3bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -76,11 +76,11 @@
 <text x="854" y="734" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Скрипт проверяет</text>
 <text x="854" y="759" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">каждый критерий</text>
 <rect x="48" y="825" width="1024" height="147" rx="14" fill="#080f19" stroke="#30435c"/>
-<text x="71" y="861" font-family="Consolas" font-size="20" font-weight="700" fill="#87bfff">>  .\lab.ps1 start nginx-502</text>
-<text x="71" y="897" font-family="Consolas" font-size="20" font-weight="700" fill="#87bfff">>  .\lab.ps1 check nginx-502</text>
-<text x="505" y="862" font-family="Consolas" font-size="19" font-weight="700" fill="#ffd485">FAIL</text>
-<text x="572" y="862" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Исправить и снова вызвать check</text>
-<text x="505" y="897" font-family="Consolas" font-size="19" font-weight="700" fill="#58e3bd">PASS</text>
+<text x="71" y="861" font-family="Consolas" font-size="20" font-weight="700" fill="#87bfff">$ ./lab.sh start saint-john</text>
+<text x="71" y="897" font-family="Consolas" font-size="20" font-weight="700" fill="#87bfff">$ ./lab.sh check saint-john</text>
+<text x="505" y="862" font-family="Consolas" font-size="19" font-weight="700" fill="#ffd485">1</text>
+<text x="572" y="862" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Нет зачёта. Исправьте и повторите check</text>
+<text x="505" y="897" font-family="Consolas" font-size="19" font-weight="700" fill="#58e3bd">0</text>
 <text x="572" y="897" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Все критерии выполнены</text>
 <path d="M70 916H1050" fill="none" stroke="#29394d" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="71" y="950" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">hint  ·  подсказка</text>
