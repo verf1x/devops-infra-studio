@@ -7,14 +7,15 @@ import sys
 LABS = Path(__file__).resolve().parent / "labs"
 
 
-def approved_version(path, version):
+def approved_version(path, lab):
     try:
         lines = path.read_text(encoding="utf-8-sig").splitlines()
     except (OSError, UnicodeError):
         return False
-    # Legacy packages predate versioned front matter.
-    if version is None:
-        return bool(lines) and lines[0].startswith("# ")
+    if "spec_version" not in lab:
+        return (path.parent.name == lab.get("id") == "saint-john"
+                and bool(lines) and lines[0].startswith("# "))
+    version = lab["spec_version"]
     return (type(version) is int and version > 0
             and len(lines) >= 4 and lines[0] == lines[3] == "---"
             and set(lines[1:3]) == {f"version: {version}", "status: approved"})
@@ -46,7 +47,7 @@ def main():
         print(lab.get("hint") or "Подсказки нет.")
         return 0
     if args.action in ("start", "reset"):
-        if not approved_version(manifest.parent / "spec.md", lab.get("spec_version")):
+        if not approved_version(manifest.parent / "spec.md", lab):
             parser.error("Проверьте версию и статус в spec.md. Нужен пакет для согласованной версии.")
     providers = lab["providers"]
     provider = args.provider

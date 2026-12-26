@@ -113,15 +113,23 @@ class Studio(unittest.TestCase):
         for shell in SHELLS:
             self.assertIn("sample", self.cli(shell, "list"))
             self.assertIn("sample start", self.cli(shell, "start", lab_id="sample"))
+
+        def refused(contents):
+            spec.write_text(contents)
+            for shell in SHELLS:
+                for action in ("start", "reset"):
+                    with self.subTest(spec=contents, shell=shell, action=action):
+                        self.assertIn("spec.md", self.cli(shell, action, lab_id="sample", code=2))
+
         for header in ("version: 3\nstatus: approved", "version: 2\nstatus: draft"):
-            spec.write_text(f"---\n{header}\n---\n")
-            for action in ("start", "reset"):
-                self.assertIn("spec.md", self.cli("bash", action, lab_id="sample", code=2))
-            self.assertIn("sample destroy", self.cli("bash", "destroy", lab_id="sample"))
+            refused(f"---\n{header}\n---\n")
+            for shell in SHELLS:
+                self.assertIn("sample destroy", self.cli(shell, "destroy", lab_id="sample"))
 
         del manifest["spec_version"]
         (package / "lab.yaml").write_text(json.dumps(manifest))
-        self.assertIn("spec.md", self.cli("bash", "start", lab_id="sample", code=2))
+        refused("---\nversion: 2\nstatus: approved\n---\n")
+        refused("# Sample\n")
 
     def learner(self, name, command):
         return subprocess.check_output(
