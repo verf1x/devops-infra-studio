@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1010" viewBox="0 0 1120 1010" role="img" aria-labelledby="title desc">
+<title id="title">DevOps Infra Studio — от идеи до работающего стенда</title>
+<desc id="desc">Автор согласует спецификацию. Агент собирает и проверяет лабораторию. Ученик запускает её из Git, исправляет сбой и повторяет проверку до зачёта.</desc>
+<defs><pattern id="grid" width="23" height="23" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#263951"/></pattern></defs>
+<rect width="1120" height="1010" rx="24" fill="#0b1322"/><rect width="1120" height="1010" fill="url(#grid)"/>
+<g font-family="Arial, sans-serif" fill="#f3f8ff">
+<text x="48" y="50" font-family="Arial" font-size="16" font-weight="700" fill="#58e3bd">ПУТЬ ЛАБОРАТОРИИ                                         </text>
+<text x="46" y="111" font-family="Arial" font-size="55" font-weight="700" fill="#eff6ff">DevOps Infra Studio</text>
+<text x="49" y="150" font-family="Arial" font-size="23" font-weight="400" fill="#c2d0e1">От описания инцидента до самостоятельной проверки решения</text>
+<path d="M922 99l67 -27 67 27v18l-67 27 -67 -27z" fill="#162d44" stroke="#87bfff" stroke-width="2"/><path d="M922 99l67 27 67 -27 M989 126v18 M936 114l10 4" fill="none" stroke="#87bfff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M922 71l67 -27 67 27v18l-67 27 -67 -27z" fill="#162d44" stroke="#87bfff" stroke-width="2"/><path d="M922 71l67 27 67 -27 M989 98v18 M936 86l10 4" fill="none" stroke="#87bfff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M922 43l67 -27 67 27v18l-67 27 -67 -27z" fill="#162d44" stroke="#58e3bd" stroke-width="2"/><path d="M922 43l67 27 67 -27 M989 70v18 M936 58l10 4" fill="none" stroke="#58e3bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="48" y="207" font-family="Arial" font-size="23" font-weight="700" fill="#58e3bd">01   /   Автор и Codex готовят лабораторию</text>
+<rect x="48" y="228" width="235" height="180" rx="15" fill="#142238" stroke="#30435c"/>
+<g transform="translate(66 247) scale(.83)"><path d="M2 0h19l10 10v26H2z M21 0v11h10 M9 18h15 M9 26h11" fill="none" stroke="#58e3bd" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g><text x="231" y="269" font-family="Consolas" font-size="19" font-weight="700" fill="#58e3bd">01</text>
+<text x="65" y="311" font-family="Arial" font-size="23" font-weight="700" fill="#eff6ff">Идея</text>
+<text x="65" y="344" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Автор описывает</text>
+<text x="65" y="369" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">задачу в чате или .md</text>
+<path d="M289 319h16m-6 -6l6 6 -6 6" fill="none" stroke="#58e3bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="311" y="228" width="235" height="180" rx="15" fill="#142238" stroke="#30435c"/>
+<g transform="translate(329 247) scale(.83)"><path d="M6 4h26v32H2V4h4 M11 1h12v7H11z M9 21l5 5 11 -12" fill="none" stroke="#58e3bd" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g><text x="494" y="269" font-family="Consolas" font-size="19" font-weight="700" fill="#58e3bd">02</text>
+<text x="328" y="311" font-family="Arial" font-size="23" font-weight="700" fill="#eff6ff">Спецификация</text>
+<text x="328" y="344" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Автор согласует стенд</text>
+<text x="328" y="369" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">и критерии зачёта</text>
+<path d="M552 319h16m-6 -6l6 6 -6 6" fill="none" stroke="#58e3bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="574" y="228" width="235" height="180" rx="15" fill="#142238" stroke="#30435c"/>
+<g transform="translate(592 247) scale(.83)"><path d="M1 9L18 0l17 9v18l-17 9L1 27z M1 9l17 9 17 -9 M18 18v18 M10 5l16 9" fill="none" stroke="#58e3bd" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g><text x="757" y="269" font-family="Consolas" font-size="19" font-weight="700" fill="#58e3bd">03</text>
+<text x="591" y="311" font-family="Arial" font-size="23" font-weight="700" fill="#eff6ff">Сборка</text>
+<text x="591" y="344" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Codex готовит стенд,</text>
+<text x="591" y="369" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">сбой и самопроверку</text>
+<path d="M815 319h16m-6 -6l6 6 -6 6" fill="none" stroke="#58e3bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="837" y="228" width="235" height="180" rx="15" fill="#142238" stroke="#30435c"/>
+<g transform="translate(855 247) scale(.83)"><path d="M18 0l16 6v11q0 12 -16 20Q2 29 2 17V6z M10 17l6 6 11 -12" fill="none" stroke="#58e3bd" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g><text x="1020" y="269" font-family="Consolas" font-size="19" font-weight="700" fill="#58e3bd">04</text>
+<text x="854" y="311" font-family="Arial" font-size="23" font-weight="700" fill="#eff6ff">Проверка</text>
+<text x="854" y="344" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Другой агент проверяет</text>
+<text x="854" y="369" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">сбой, решение и сброс</text>
+<text x="49" y="443" font-family="Arial" font-size="18" font-weight="700" fill="#58e3bd">Practice</text>
+<text x="128" y="443" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">— причина сбоя скрыта</text>
+<text x="410" y="443" font-family="Arial" font-size="18" font-weight="700" fill="#58e3bd">Author</text>
+<text x="478" y="443" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">— видны механизм сбоя и решение</text>
+<rect x="48" y="468" width="1024" height="79" rx="14" fill="#142e37" stroke="#2a625f"/>
+<path d="M83 488v36 M83 511q25 0 25 -17" fill="none" stroke="#58e3bd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="83" cy="489" r="5" fill="#142e37" stroke="#58e3bd" stroke-width="3"/><circle cx="83" cy="525" r="5" fill="#142e37" stroke="#58e3bd" stroke-width="3"/><circle cx="108" cy="492" r="5" fill="#142e37" stroke="#58e3bd" stroke-width="3"/><text x="137" y="502" font-family="Arial" font-size="23" font-weight="700" fill="#58e3bd">Библиотека в Git</text>
+<text x="137" y="529" font-family="Arial" font-size="18" font-weight="400" fill="#eff6ff">После слияния PR лабораторию можно запускать повторно без Codex.</text>
+<path d="M1031 489v35m-10 -10l10 10 10 -10" fill="none" stroke="#87bfff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="48" y="597" font-family="Arial" font-size="23" font-weight="700" fill="#87bfff">02   /   Ученик работает в своём терминале</text>
+<rect x="48" y="618" width="235" height="180" rx="15" fill="#142238" stroke="#30435c"/>
+<g transform="translate(66 637) scale(.83)"><path d="M1 2h36v31H1z M8 11l6 6 -6 6 M20 24h9" fill="none" stroke="#87bfff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g><text x="231" y="659" font-family="Consolas" font-size="19" font-weight="700" fill="#87bfff">01</text>
+<text x="65" y="701" font-family="Arial" font-size="23" font-weight="700" fill="#eff6ff">Запуск</text>
+<text x="65" y="734" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Скрипт проверяет,</text>
+<text x="65" y="759" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">чего не хватает</text>
+<path d="M289 709h16m-6 -6l6 6 -6 6" fill="none" stroke="#87bfff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="311" y="618" width="235" height="180" rx="15" fill="#142238" stroke="#30435c"/>
+<g transform="translate(329 637) scale(.83)"><path d="M2 2h33v13H2z M2 22h33v13H2z M8 9h3 M8 29h3 M24 9h5 M24 29h5" fill="none" stroke="#87bfff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g><text x="494" y="659" font-family="Consolas" font-size="19" font-weight="700" fill="#87bfff">02</text>
+<text x="328" y="701" font-family="Arial" font-size="23" font-weight="700" fill="#eff6ff">Стенд</text>
+<text x="328" y="734" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Контейнеры или ВМ</text>
+<text x="328" y="759" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">с учебным сбоем</text>
+<path d="M552 709h16m-6 -6l6 6 -6 6" fill="none" stroke="#87bfff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="574" y="618" width="235" height="180" rx="15" fill="#142238" stroke="#30435c"/>
+<g transform="translate(592 637) scale(.83)"><path d="M1 30l11 -11a13 13 0 0 1 16 -18l-9 9 7 7 9 -9a13 13 0 0 1 -18 16L6 35z" fill="none" stroke="#87bfff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g><text x="757" y="659" font-family="Consolas" font-size="19" font-weight="700" fill="#87bfff">03</text>
+<text x="591" y="701" font-family="Arial" font-size="23" font-weight="700" fill="#eff6ff">Диагностика</text>
+<text x="591" y="734" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Ученик ищет причину</text>
+<text x="591" y="759" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">и исправляет сбой</text>
+<path d="M815 709h16m-6 -6l6 6 -6 6" fill="none" stroke="#87bfff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="837" y="618" width="235" height="180" rx="15" fill="#142238" stroke="#30435c"/>
+<g transform="translate(855 637) scale(.83)"><path d="M34 10A17 17 0 1 0 35 21 M10 17l7 7L36 2" fill="none" stroke="#87bfff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g><text x="1020" y="659" font-family="Consolas" font-size="19" font-weight="700" fill="#87bfff">04</text>
+<text x="854" y="701" font-family="Arial" font-size="23" font-weight="700" fill="#eff6ff">Самопроверка</text>
+<text x="854" y="734" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Скрипт проверяет</text>
+<text x="854" y="759" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">каждый критерий</text>
+<rect x="48" y="825" width="1024" height="147" rx="14" fill="#080f19" stroke="#30435c"/>
+<text x="71" y="861" font-family="Consolas" font-size="20" font-weight="700" fill="#87bfff">$ ./lab.sh start saint-john</text>
+<text x="71" y="897" font-family="Consolas" font-size="20" font-weight="700" fill="#87bfff">$ ./lab.sh check saint-john</text>
+<text x="505" y="862" font-family="Consolas" font-size="19" font-weight="700" fill="#ffd485">1</text>
+<text x="572" y="862" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Нет зачёта. Исправьте и повторите check</text>
+<text x="505" y="897" font-family="Consolas" font-size="19" font-weight="700" fill="#58e3bd">0</text>
+<text x="572" y="897" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">Все критерии выполнены</text>
+<path d="M70 916H1050" fill="none" stroke="#29394d" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="71" y="950" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">hint  ·  подсказка</text>
+<text x="354" y="950" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">reset  ·  начать заново</text>
+<text x="690" y="950" font-family="Arial" font-size="18" font-weight="400" fill="#c2d0e1">destroy  ·  удалить стенд</text>
+</g></svg>
