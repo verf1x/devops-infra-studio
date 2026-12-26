@@ -94,8 +94,8 @@ def reboot(vm, previous):
 
 
 def probe(work):
-    result = ssh(work, "sh -s", Path("scripts/check.sh").read_text())
-    if result.returncode not in (0, 1):
+    result = ssh(work, "timeout 10s sh -s", Path("scripts/check.sh").read_text())
+    if result.returncode not in (0, 1, 124):
         raise LabError("Проверка внутри ВМ недоступна.")
     return result.returncode == 0
 

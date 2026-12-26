@@ -34,21 +34,21 @@ def main():
         return 0
     providers = lab["providers"]
     # A package can select a compatible provider using its own host checks.
-    shared = manifest.parent / "infra" / "run.py"
-    if shared.is_file():
-        if args.provider is not None and args.provider not in providers:
-            parser.error("Доступные варианты --provider — " + ", ".join(providers))
-        return subprocess.call([sys.executable, "-X", "utf8", shared, args.action, args.provider or ""],
-                               cwd=manifest.parent)
+    runner = manifest.parent / "infra" / "run.py"
     provider = args.provider
-    if not provider and len(providers) == 1:
-        provider = next(iter(providers))
-    if not provider and sys.stdin.isatty():
-        provider = input("Выберите вариант запуска (" + ", ".join(providers) + "): ")
-    if provider not in providers:
+    if not runner.is_file() and not provider:
+        if len(providers) == 1:
+            provider = next(iter(providers))
+        elif sys.stdin.isatty():
+            provider = input("Выберите вариант запуска (" + ", ".join(providers) + "): ")
+    if provider not in providers and not (provider is None and runner.is_file()):
         parser.error("Доступные варианты --provider — " + ", ".join(providers))
-    runner = manifest.parent / "infra" / provider / "run.py"
-    return subprocess.call([sys.executable, "-X", "utf8", runner, args.action], cwd=manifest.parent)
+    if runner.is_file():
+        options = [provider or ""]
+    else:
+        runner = runner.parent / provider / "run.py"
+        options = []
+    return subprocess.call([sys.executable, "-X", "utf8", runner, args.action, *options], cwd=manifest.parent)
 
 
 if __name__ == "__main__":

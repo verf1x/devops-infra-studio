@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import platform
 from pathlib import Path
 import shutil
 import subprocess
@@ -25,9 +26,8 @@ if BASH:
 
 class Fixture(unittest.TestCase):
     def setUp(self):
-        temp = tempfile.TemporaryDirectory(dir=ROOT / ".evidence" if (ROOT / ".evidence").is_dir() else None)
-        self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
+        self.root = Path(tempfile.mkdtemp(dir=ROOT / ".evidence" if (ROOT / ".evidence").is_dir() else None))
+        self.addCleanup(self.cleanup_copy)
         for file in ROOT.glob("lab.*"):
             shutil.copy(file, self.root)
         self.lab = self.root / "labs/linux-service"
@@ -35,6 +35,11 @@ class Fixture(unittest.TestCase):
                         ignore=shutil.ignore_patterns(".state", "__pycache__"))
         self.env = {**os.environ, "STUDIO_IMAGE_DIR": str(self.root)}
         self.assertTrue(SHELLS)
+
+    def cleanup_copy(self):
+        if (self.lab / ".state/attempt.json").exists():
+            self.fail(f"Очистка ВМ не подтверждена. Сохранена копия {self.root}")
+        shutil.rmtree(self.root)
 
     def cli(self, action, *options, shell=None, code=0, stdin=subprocess.DEVNULL):
         args = [action] + ([] if action == "list" else ["linux-service"]) + list(options)
@@ -72,7 +77,6 @@ class Commands(Fixture):
         # A temporary catalog and CLI stubs prevent creating any real machines.
         manifest = self.lab / "lab.yaml"
         data = json.loads(manifest.read_text(encoding="utf-8"))
-        import platform
         for key in ("vmware", "virtualbox"):
             data["providers"][key]["hosts"] = [platform.system()]
         data["providers"] = {key: data["providers"][key] for key in ("vmware", "virtualbox")}
@@ -81,15 +85,25 @@ class Commands(Fixture):
             cmd.write_text("@exit /b 0" if os.name == "nt" else "#!/bin/sh\nexit 0")
             cmd.chmod(0o755)
         self.env["PATH"] = str(self.root) + os.pathsep + os.environ["PATH"]
+        probe = self.root / ("vmrun.cmd" if os.name == "nt" else "vmrun")
+        ok = probe.read_text()
+        probe.write_text("@echo vmrun-unavailable 1>&2\n@exit /b 1" if os.name == "nt"
+                         else "#!/bin/sh\necho vmrun-unavailable >&2\nexit 1")
+        for shell in SHELLS:
+            out = self.cli("start", "--provider", "vmware", shell=shell, code=2)
+            self.assertIn("vmrun-unavailable", out)
+            self.assertNotIn("virtualbox", out)
+        probe.write_text(ok)
         image = self.root / "ubuntu-24.04-server-cloudimg-amd64.vmdk"
         image.write_bytes(b"fixture")
         manifest.write_text(json.dumps(data))
         self.assertIn("SHA-256", self.cli("start", "--provider", "vmware", code=2))
         data["images"]["vmdk"] = hashlib.sha256(b"fixture").hexdigest()
         manifest.write_text(json.dumps(data))
-        out = self.cli("start", code=2)
-        self.assertIn("--provider", out)
-        self.assertIn("vmware, virtualbox", out)
+        for shell in SHELLS:
+            out = self.cli("start", shell=shell, code=2)
+            self.assertIn("--provider", out)
+            self.assertIn("vmware, virtualbox", out)
         self.assertFalse((self.lab / ".state/attempt.json").exists())
 
         # Only one compatible host remains. Stop at the disk conversion boundary.
@@ -118,6 +132,19 @@ class Commands(Fixture):
         for action in ("reset", "destroy"):
             self.assertIn("принадлежность", self.cli(action, code=2))
             self.assertEqual(marker.read_text(), "foreign")
+        (state / "attempt.json").unlink()  # Synthetic record, no VM was registered.
+
+    def test_interrupted_cleanup(self):
+        state = self.lab / ".state"
+        state.mkdir()
+        record = state / "attempt.json"
+        record.write_text(json.dumps({"provider": "virtualbox", "detached": True,
+                                      "id": "8d88d198-8e44-4c5f-887f-03dfa6809164"}))
+        try:
+            self.cli("destroy")
+            self.assertFalse(record.exists())
+        finally:
+            record.unlink(missing_ok=True)
 
 
 @unittest.skipUnless(os.getenv("STUDIO_TEST_PROVIDER"), "Нужны гипервизор и STUDIO_TEST_PROVIDER")
@@ -126,7 +153,30 @@ class RealVM(Fixture):
         super().setUp()
         self.provider = os.environ["STUDIO_TEST_PROVIDER"]
         self.env["STUDIO_IMAGE_DIR"] = os.environ["STUDIO_IMAGE_DIR"]
+        if self.provider == "virtualbox":
+            vbox = shutil.which("VBoxManage")
+            if not vbox and os.name == "nt":
+                vbox = str(Path(os.environ["ProgramFiles"]) / "Oracle/VirtualBox/VBoxManage.exe")
+            if vbox:
+                self.addCleanup(self.check_inventory, vbox, self.inventory(vbox))
         self.addCleanup(self.cli, "destroy")
+
+    def inventory(self, vbox):
+        return set(subprocess.check_output([vbox, "list", "vms"]).splitlines())
+
+    def check_inventory(self, vbox, before):
+        after = self.inventory(vbox)
+        self.assertTrue(before <= after, "Изменился набор существующих ВМ")
+        self.assertFalse(any(line.startswith(b'"studio-') for line in after - before),
+                         "Осталась зарегистрированная ВМ")
+
+    def test_failed_setup(self):
+        # Fail after registration and SSH boot in this isolated copy only.
+        (self.lab / "scripts/setup.sh").write_text("exit 3\n")
+        out = self.cli("start", "--provider", self.provider, code=2)
+        self.assertIn("штатная работа", out)
+        self.cli("destroy")
+        self.assertFalse((self.lab / ".state/attempt.json").exists())
 
     def test_guest(self):
         output = self.cli("start", "--provider", self.provider)

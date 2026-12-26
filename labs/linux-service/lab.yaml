@@ -20,7 +20,8 @@
       "memory_mib": 2048,
       "disk_mib": 10240,
       "verified": [],
-      "image": "vmdk"
+      "image": "vmdk",
+      "cpus": 2
     },
     "virtualbox": {
       "hosts": [
@@ -35,7 +36,8 @@
       "memory_mib": 2048,
       "disk_mib": 10240,
       "verified": [],
-      "image": "vmdk"
+      "image": "vmdk",
+      "cpus": 2
     },
     "kvm": {
       "hosts": [
@@ -48,7 +50,8 @@
       "memory_mib": 2048,
       "disk_mib": 10240,
       "verified": [],
-      "image": "img"
+      "image": "img",
+      "cpus": 2
     },
     "hyperv": {
       "hosts": [
@@ -61,7 +64,8 @@
       "memory_mib": 2048,
       "disk_mib": 10240,
       "verified": [],
-      "image": "img"
+      "image": "img",
+      "cpus": 2
     },
     "fusion": {
       "hosts": [
@@ -74,7 +78,8 @@
       "memory_mib": 2048,
       "disk_mib": 10240,
       "verified": [],
-      "image": "vmdk"
+      "image": "vmdk",
+      "cpus": 2
     },
     "parallels": {
       "hosts": [
@@ -87,7 +92,8 @@
       "memory_mib": 2048,
       "disk_mib": 10240,
       "verified": [],
-      "image": "vmdk"
+      "image": "vmdk",
+      "cpus": 2
     }
   },
   "spec_version": 1

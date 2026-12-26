@@ -1,4 +1,4 @@
-﻿param([string]$Action, [string]$Name, [string]$Directory)
+﻿param([string]$Action, [string]$Name, [string]$Directory, [int]$Cpus, [long]$Memory, [long]$Disk)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 if ($Action -eq 'probe') {
@@ -15,9 +15,9 @@ $vm = Get-VM | Where-Object { $_.Name -eq $Name }
 if ($Action -eq 'create') {
     if ($vm) { throw 'Имя ВМ занято.' }
     $switch = Get-VMSwitch -Id 'c08cb7b8-9b3c-408e-8e30-5e16a3aeb444'
-    Resize-VHD -Path (Join-Path $Directory 'disk.vhdx') -SizeBytes 10GB
-    $vm = New-VM -Name $Name -Path $Directory -Generation 1 -MemoryStartupBytes 2GB -SwitchName $switch.Name -VHDPath (Join-Path $Directory 'disk.vhdx')
-    Set-VM -VM $vm -ProcessorCount 2 -AutomaticStartAction Nothing -AutomaticCheckpointsEnabled $false
+    Resize-VHD -Path (Join-Path $Directory 'disk.vhdx') -SizeBytes ($Disk * 1MB)
+    $vm = New-VM -Name $Name -Path $Directory -Generation 1 -MemoryStartupBytes ($Memory * 1MB) -SwitchName $switch.Name -VHDPath (Join-Path $Directory 'disk.vhdx')
+    Set-VM -VM $vm -ProcessorCount $Cpus -AutomaticStartAction Nothing -AutomaticCheckpointsEnabled $false
     if (Get-VMDvdDrive -VMName $Name) {
         Set-VMDvdDrive -VMName $Name -Path (Join-Path $Directory 'seed.iso')
     } else {

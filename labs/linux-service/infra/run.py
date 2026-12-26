@@ -1,7 +1,6 @@
 import json
 from pathlib import Path
 import shutil
-import socket
 import sys
 import uuid
 
@@ -16,7 +15,7 @@ def choose(requested):
     ready, errors = [], []
     for provider in [requested] if requested else PROVIDERS:
         try:
-            preflight(provider)
+            preflight(provider, DRIVERS[provider])
         except (LabError, OSError) as exc:
             errors.append(f"{provider} — {exc}")
         else:
@@ -42,22 +41,26 @@ def save(state):
     tmp.replace(RECORD)
 
 
-def machine(state):
+def attempt_path(state):
     uid = state["id"]
     if not isinstance(uid, str) or str(uuid.UUID(uid, version=4)) != uid or state["provider"] not in DRIVERS:
         raise LabError("Повреждена запись попытки.")
     work = STATE / uid
-    if work.resolve() != work or (work / "owner").read_text() != state["provider"] + ":" + uid:
+    if work.resolve() != work:
+        raise LabError("Недопустимый путь попытки.")
+    return work
+
+
+def machine(state):
+    work = attempt_path(state)
+    if (work / "owner").read_text() != state["provider"] + ":" + state["id"]:
         raise LabError("Не удалось подтвердить принадлежность файлов.")
     return DRIVERS[state["provider"]](work, state)
 
 
 def create(provider):
     state = {"provider": provider, "id": str(uuid.uuid4()), "ready": False}
-    if provider == "virtualbox":
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            state["port"] = sock.getsockname()[1]
+    state.update(DRIVERS[provider].parameters())
     work = STATE / state["id"]
     work.mkdir(mode=0o700)
     (work / "owner").write_text(provider + ":" + state["id"])
@@ -75,27 +78,48 @@ def create(provider):
     return vm
 
 
-def destroy(vm):
-    vm.destroy()
-    shutil.rmtree(vm.work)
+def finish_cleanup(state):
+    work = attempt_path(state)
+    retiring = work.with_suffix(".removing")
+    if work.exists():
+        machine(state)  # Confirm the marker before the atomic rename.
+        if retiring.exists():
+            raise LabError("Путь очистки занят.")
+        work.rename(retiring)
+    if retiring.exists():
+        if retiring.resolve() != retiring:
+            raise LabError("Недопустимый путь очистки.")
+        shutil.rmtree(retiring)
     RECORD.unlink()
+
+
+def destroy(vm, state):
+    vm.destroy()
+    state["detached"] = True
+    save(state)
+    finish_cleanup(state)
     print("Стенд удалён.")
 
 
 def main(action, requested):
     vm = None
-    if RECORD.exists():
-        state = json.loads(RECORD.read_text())
+    state = json.loads(RECORD.read_text()) if RECORD.exists() else None
+    if state is not None and state.get("detached") is True:
+        if action not in ("destroy", "reset", "start"):
+            raise LabError("Удаление прервано. Завершите destroy linux-service.")
+        finish_cleanup(state)
+        state = None
+    if state is not None:
         vm = machine(state)
         if requested and requested != vm.provider:
             raise LabError(f"Текущая попытка использует {vm.provider}. Сначала выполните destroy linux-service.")
         if action == "destroy":
-            destroy(vm)
+            destroy(vm, state)
             return 0
         if action == "reset":
             provider = choose(vm.provider)
             print("Изменения ВМ будут потеряны. Сеансы SSH закроются.", flush=True)
-            destroy(vm)
+            destroy(vm, state)
             vm = create(provider)
         elif not state["ready"] or not vm.running():
             raise LabError("Стенд не готов. Выполните reset или destroy linux-service.")

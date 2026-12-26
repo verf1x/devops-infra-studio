@@ -1,12 +1,14 @@
 """Provider-specific operations. Only attach disks inside this attempt."""
 import ipaddress
+import os
+import socket
+import xml.etree.ElementTree as ET
 from pathlib import Path
 import re
 import shutil
-import sys
 import time
 
-from hosts import LabError, hyperv, run
+from hosts import PROVIDERS, LabError, hyperv, run, tool
 
 
 def private_ip(output):
@@ -26,6 +28,14 @@ class Machine:
         self.name = "studio-" + self.uid
         self.provider = state["provider"]
         self.iso = work / "seed.iso"
+        spec = PROVIDERS[self.provider]
+        self.cpus = str(spec["cpus"])
+        self.memory = str(spec["memory_mib"])
+        self.disk_mib = str(spec["disk_mib"])
+
+    @staticmethod
+    def parameters():
+        return {}
 
     def require(self, owned):
         if not owned:
@@ -33,6 +43,11 @@ class Machine:
 
 
 class VMware(Machine):
+    @staticmethod
+    def probe(provider):
+        run("vmrun", "-T", "ws" if provider == "vmware" else "fusion", "list")
+        tool("vmware-vdiskmanager")
+
     def __init__(self, work, state):
         super().__init__(work, state)
         self.vmx = work / "studio.vmx"
@@ -44,11 +59,11 @@ class VMware(Machine):
     def create(self, image):
         disk = self.work / "disk.vmdk"
         run("vmware-vdiskmanager", "-r", image, "-t", "0", disk, timeout=240)
-        run("vmware-vdiskmanager", "-x", "10GB", disk, timeout=120)
+        run("vmware-vdiskmanager", "-x", self.disk_mib + "MB", disk, timeout=120)
         settings = {
             ".encoding": "UTF-8", "config.version": "8", "virtualHW.version": "19",
-            "displayName": self.name, "guestOS": "ubuntu-64", "numvcpus": "2",
-            "memsize": "2048", "scsi0.present": "TRUE", "scsi0.virtualDev": "lsilogic",
+            "displayName": self.name, "guestOS": "ubuntu-64", "numvcpus": self.cpus,
+            "memsize": self.memory, "scsi0.present": "TRUE", "scsi0.virtualDev": "lsilogic",
             "scsi0:0.present": "TRUE", "scsi0:0.fileName": "disk.vmdk",
             "ide1:0.present": "TRUE", "ide1:0.fileName": "seed.iso",
             "ide1:0.deviceType": "cdrom-image", "ethernet0.present": "TRUE",
@@ -74,9 +89,21 @@ class VMware(Machine):
 
 
 class VirtualBox(Machine):
+    @staticmethod
+    def probe(provider):
+        info = run("VBoxManage", "list", "hostinfo")
+        if "supports HW virtualization: no" in info:
+            raise LabError("нет аппаратной виртуализации")
+
     def __init__(self, work, state):
         super().__init__(work, state)
         self.port = state["port"]
+
+    @staticmethod
+    def parameters():
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            return {"port": sock.getsockname()[1]}
 
     def cmd(self, *args):
         return run("VBoxManage", *args, timeout=180)
@@ -86,16 +113,12 @@ class VirtualBox(Machine):
         disk = self.work / "disk.vdi"
         shutil.copyfile(image, source)
         self.cmd("clonemedium", "disk", source, disk, "--format", "VDI")
-        self.cmd("modifymedium", "disk", disk, "--resize", "10240")
+        self.cmd("modifymedium", "disk", disk, "--resize", self.disk_mib)
         self.cmd("createvm", "--name", self.name, "--uuid", self.uid, "--ostype", "Ubuntu_64",
                  "--basefolder", self.work, "--register")
-        self.cmd("modifyvm", self.uid, "--memory", "2048", "--cpus", "2", "--ioapic", "on",
+        self.cmd("modifyvm", self.uid, "--memory", self.memory, "--cpus", self.cpus, "--ioapic", "on",
                  "--nic1", "nat", "--natpf1", f"ssh,tcp,127.0.0.1,{self.port},,22",
                  "--boot1", "disk", "--boot2", "none", "--boot3", "none", "--boot4", "none")
-        if sys.platform == "win32":
-            # Under Windows Hypervisor Platform the emulated KVM clock can stall on boot.
-            self.cmd("modifyvm", self.uid, "--paravirt-provider", "none", "--x86-hpet", "on",
-                     "--rtc-use-utc", "on")
         self.cmd("storagectl", self.uid, "--name", "SATA", "--add", "sata", "--portcount", "2")
         for port, kind, path in [("0", "hdd", disk), ("1", "dvddrive", self.iso)]:
             self.cmd("storageattach", self.uid, "--storagectl", "SATA", "--port", port,
@@ -128,6 +151,18 @@ class VirtualBox(Machine):
 
 
 class KVM(Machine):
+    @staticmethod
+    def probe(provider):
+        tool("qemu-img")
+        tool("virt-install")
+        if not os.access("/dev/kvm", os.R_OK | os.W_OK):
+            raise LabError("нет доступа к /dev/kvm")
+        if "default" not in run("virsh", "-c", "qemu:///system", "net-list", "--name").splitlines():
+            raise LabError("нужна активная сеть default с NAT и DHCP")
+        network = ET.fromstring(run("virsh", "-c", "qemu:///system", "net-dumpxml", "default"))
+        if network.find("forward[@mode='nat']") is None or network.find("ip/dhcp/range") is None:
+            raise LabError("сеть default должна использовать NAT и DHCP")
+
     def virsh(self, *args):
         return run("virsh", "-c", "qemu:///system", *args)
 
@@ -137,9 +172,9 @@ class KVM(Machine):
         self.work.chmod(0o711)
         disk = self.work / "disk.qcow2"
         run("qemu-img", "convert", "-f", "qcow2", "-O", "qcow2", image, disk, timeout=240)
-        run("qemu-img", "resize", disk, "10G")
+        run("qemu-img", "resize", disk, self.disk_mib + "M")
         run("virt-install", "--connect", "qemu:///system", "--name", self.name, "--uuid", self.uid,
-            "--virt-type", "kvm", "--memory", "2048", "--vcpus", "2", "--import", "--noautoconsole",
+            "--virt-type", "kvm", "--memory", self.memory, "--vcpus", self.cpus, "--import", "--noautoconsole",
             "--os-variant", "generic", "--network", "network=default,model=virtio", "--graphics", "none",
             "--disk", f"path={disk},format=qcow2,bus=virtio",
             "--disk", f"path={self.iso},device=cdrom,readonly=on", timeout=120)
@@ -161,10 +196,15 @@ class KVM(Machine):
 
 
 class HyperV(Machine):
+    @staticmethod
+    def probe(provider):
+        hyperv("probe")
+        tool("qemu-img")
+
     def create(self, image):
         disk = self.work / "disk.vhdx"
         run("qemu-img", "convert", "-f", "qcow2", "-O", "vhdx", image, disk, timeout=240)
-        hyperv("create", self.name, self.work)
+        hyperv("create", self.name, self.work, self.cpus, self.memory, self.disk_mib)
 
     def running(self):
         return hyperv("status", self.name, self.work) == "Running"
@@ -177,19 +217,25 @@ class HyperV(Machine):
 
 
 class Parallels(Machine):
+    @staticmethod
+    def probe(provider):
+        run("prlctl", "list", "-a")
+        tool("prl_convert")
+        tool("qemu-img")
+
     def create(self, image):
         # Convert only the copy. The VM package and all disks stay below work.
         disk = self.work / "disk.vmdk"
         copy = self.work / "source.qcow2"
         run("qemu-img", "convert", "-f", "vmdk", "-O", "qcow2", image, copy, timeout=240)
-        run("qemu-img", "resize", copy, "10G")
+        run("qemu-img", "resize", copy, self.disk_mib + "M")
         run("qemu-img", "convert", "-O", "vmdk", copy, disk, timeout=240)
         run("prl_convert", disk, f"--dst={self.work}", "--no-reconfig", timeout=240)
         hdds = list(self.work.glob("*.hdd"))
         if len(hdds) != 1:
             raise LabError("Не создан диск Parallels.")
         run("prlctl", "create", self.name, "--distribution", "ubuntu", "--no-hdd", "--home", self.work)
-        run("prlctl", "set", self.name, "--cpus", "2", "--memsize", "2048", "--isolate-vm", "on")
+        run("prlctl", "set", self.name, "--cpus", self.cpus, "--memsize", self.memory, "--isolate-vm", "on")
         run("prlctl", "set", self.name, "--device-add", "hdd", "--image", hdds[0], "--connect")
         run("prlctl", "set", self.name, "--device-set", "cdrom0", "--image", self.iso, "--connect")
         run("prlctl", "set", self.name, "--device-set", "net0", "--type", "shared")

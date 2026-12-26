@@ -65,7 +65,7 @@ def digest(path):
     return sha.hexdigest()
 
 
-def preflight(provider):
+def preflight(provider, driver):
     spec = PROVIDERS[provider]
     if platform.system() not in spec["hosts"]:
         raise LabError("нужна ОС " + " / ".join(spec["hosts"]).replace("Darwin", "macOS"))
@@ -73,37 +73,17 @@ def preflight(provider):
         sys.platform == "darwin" and run("sysctl", "-in", "hw.optional.arm64") == "1"
     ):
         raise LabError("нужны хост и образ x86-64")
-    if provider in ("vmware", "fusion"):
-        run("vmrun", "-T", "ws" if provider == "vmware" else "fusion", "list")
-        tool("vmware-vdiskmanager")
-    elif provider == "virtualbox":
-        info = run("VBoxManage", "list", "hostinfo")
-        if "supports HW virtualization: no" in info:
-            raise LabError("нет аппаратной виртуализации")
-    elif provider == "hyperv":
-        hyperv("probe")
-        tool("qemu-img")
-    elif provider == "kvm":
-        tool("qemu-img")
-        tool("virt-install")
-        if not os.access("/dev/kvm", os.R_OK | os.W_OK):
-            raise LabError("нет доступа к /dev/kvm")
-        if "default" not in run("virsh", "-c", "qemu:///system", "net-list", "--name").splitlines():
-            raise LabError("нужна активная сеть default с NAT и DHCP")
-    elif provider == "parallels":
-        run("prlctl", "list", "-a")
-        tool("prl_convert")
-        tool("qemu-img")
+    driver.probe(provider)
     for command in ("ssh", "ssh-keygen"):
         tool(command)
     for module in ("psutil", "pycdlib"):
         if importlib.util.find_spec(module) is None:
             raise LabError(f"нет {module}, см. requirements.txt")
     import psutil
-    if (os.cpu_count() or 0) < 2 or psutil.virtual_memory().available < spec["memory_mib"] * 2**20:
-        raise LabError("нужны 2 vCPU и 2048 МиБ свободной памяти")
+    if (os.cpu_count() or 0) < spec["cpus"] or psutil.virtual_memory().available < spec["memory_mib"] * 2**20:
+        raise LabError(f"нужны {spec['cpus']} vCPU и {spec['memory_mib']} МиБ свободной памяти")
     if shutil.disk_usage(".").free < spec["disk_mib"] * 2**20:
-        raise LabError("нужно 10 ГиБ свободного места на диске")
+        raise LabError(f"нужно {spec['disk_mib']} МиБ свободного места на диске")
     image = image_path(provider)
     if not image.is_file():
         raise LabError(f"нет образа {image.name}, см. STUDIO_IMAGE_DIR")
