@@ -1,0 +1,17 @@
+{
+  "id": "saint-john",
+  "title": "Saint John",
+  "goal": "Остановите рост журнала /lab-data/logs/events.log. Сохраните исходный файл и его начальные записи.",
+  "hint": "Сопоставьте время появления новых записей с активностью в системе.",
+  "providers": {
+    "compose": {
+      "tools": "Docker Engine (Linux), Compose 2.17+, 0.5 CPU",
+      "hosts": ["Windows", "Linux", "Darwin"],
+      "architectures": ["x86_64", "arm64"],
+      "memory_mib": 128,
+      "disk_mib": 100,
+      "ports": [],
+      "verified": ["Windows x86-64, Docker Engine 28.0.4, Compose 2.34.0, PowerShell 5.1 и Git Bash"]
+    }
+  }
+}
