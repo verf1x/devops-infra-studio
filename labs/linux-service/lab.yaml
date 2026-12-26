@@ -61,10 +61,10 @@
       "architectures": [
         "x86_64"
       ],
-      "tools": "Hyper-V · PowerShell Hyper-V, qemu-img, OpenSSH, pycdlib, psutil, 2 vCPU",
+      "tools": "Hyper-V · PowerShell Hyper-V, Default Switch, qemu-img, fsutil, OpenSSH, pycdlib, psutil, 2 vCPU",
       "memory_mib": 2048,
       "disk_mib": 10240,
-      "verified": [],
+      "verified": ["Windows 11 Pro 26H2 x86-64 (26300.10253), Hyper-V VMMS 10.0.26100.9949, qemu-img 11.2.0"],
       "image": "img",
       "cpus": 2
     },

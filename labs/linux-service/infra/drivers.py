@@ -218,11 +218,14 @@ class HyperV(Machine):
     @staticmethod
     def probe(provider):
         hyperv("probe")
+        tool("fsutil")
         tool("qemu-img")
 
     def create(self, image):
         disk = self.work / "disk.vhdx"
         run("qemu-img", "convert", "-f", "qcow2", "-O", "vhdx", image, disk, timeout=240)
+        # Hyper-V refuses sparse NTFS files, including VHDX written by qemu-img.
+        run("fsutil", "sparse", "setflag", disk, "0", timeout=120)
         hyperv("create", self.name, self.work, self.cpus, self.memory, self.disk_mib)
 
     def running(self):
