@@ -7,5 +7,9 @@ For each new kind of change, agree with the owner on what to test and where, the
 | Agent skills | Independent session with temporary files | Run representative scenarios and check responses and file changes. Add automated tests for any accompanying scripts. | Live infrastructure unless covered separately |
 | Lab commands | lab.ps1 and lab.sh | CLI output and exit codes, including missing dependencies, catalog and hints | Internal functions |
 | Container exercise | Real Docker Compose in an isolated copy | Learner access, symptom, workarounds, fix, reset and scoped cleanup | Other hypervisors |
+| VM selection | lab.ps1 and lab.sh | CLI selection, incompatible hosts, missing dependencies and refusal with simulated external tools | Guest boot |
+| VM exercise | Real hypervisor in an isolated copy | SSH, HTTP outage, temporary workaround, persistent fix after reboot, reset and recovery, base image integrity | Unavailable host/architecture combinations |
+
+Run `python -X utf8 labs/linux-service/tests/test_vm.py -v`. See the lab README for the opt-in real VM suite. Report the exact host and tool versions tested.
 
 Run `python -X utf8 labs/saint-john/tests/test_studio.py -v`. The lifecycle suite requires Docker with Linux containers. Run each available shell on its target host and report skips.

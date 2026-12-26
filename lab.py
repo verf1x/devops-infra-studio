@@ -33,6 +33,13 @@ def main():
         print(lab.get("hint") or "Подсказки нет.")
         return 0
     providers = lab["providers"]
+    # A package can select a compatible provider using its own host checks.
+    shared = manifest.parent / "infra" / "run.py"
+    if shared.is_file():
+        if args.provider is not None and args.provider not in providers:
+            parser.error("Доступные варианты --provider — " + ", ".join(providers))
+        return subprocess.call([sys.executable, "-X", "utf8", shared, args.action, args.provider or ""],
+                               cwd=manifest.parent)
     provider = args.provider
     if not provider and len(providers) == 1:
         provider = next(iter(providers))
