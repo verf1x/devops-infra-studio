@@ -1,0 +1,8 @@
+global:
+  scrape_interval: 2s
+  scrape_timeout: 1s
+
+scrape_configs:
+  - job_name: orders
+    static_configs:
+      - targets: ["api-a:8000", "api-b:8000"]
