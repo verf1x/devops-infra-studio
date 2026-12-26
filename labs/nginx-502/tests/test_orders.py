@@ -1,0 +1,140 @@
+"""Exercise the learner CLI from an isolated Linux checkout with real Docker."""
+import json
+import os
+from pathlib import Path
+import shutil
+import signal
+import subprocess
+import tempfile
+import time
+import unittest
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+ROOT = Path(__file__).resolve().parents[3]
+LAB = "nginx-502"
+
+
+class Orders(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        for file in ROOT.glob("lab.*"):
+            shutil.copy(file, self.root)
+        self.package = self.root / "labs" / LAB
+        shutil.copytree(ROOT / "labs" / LAB, self.package,
+                        ignore=shutil.ignore_patterns(".state", "__pycache__"))
+
+    def command(self, *args, code=0):
+        result = subprocess.run(args, cwd=self.root, capture_output=True,
+                                text=True, timeout=360)
+        self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+        return result.stdout
+
+    def cli(self, action, code=0):
+        return self.command("bash", "lab.sh", action, LAB, code=code)
+
+    def test_catalog(self):
+        hint = self.cli("hint").strip()
+        self.assertTrue(hint)
+        listing = self.command("bash", "lab.sh", "list")
+        self.assertIn(LAB, listing)
+        self.assertNotIn(hint, listing)
+        self.assertEqual(self.cli("hint").strip(), hint)
+        self.cli("check", code=2)
+
+    def request(self, path, data=None, port=18080):
+        req = Request(f"http://127.0.0.1:{port}{path}", data=data,
+                      headers={"Content-Type": "application/json"})
+        try:
+            with urlopen(req, timeout=2) as response:
+                return response.status, response.headers.get("X-Replica"), json.load(response)
+        except HTTPError as error:
+            error.close()
+            return error.code, None, None
+
+    def incident(self):
+        replies = [self.request("/orders", b'{"item":"tea"}') for _ in range(4)]
+        self.assertEqual({code for code, _, _ in replies}, {201, 502})
+        self.cli("check", code=1)
+
+    def test_lifecycle(self):
+        self.addCleanup(self.cli, "destroy")
+        output = self.cli("start")
+        self.assertIn("Штатная работа подтверждена", output)
+        self.assertIn("Симптом воспроизведён", output)
+        self.assertIn("docker compose", output)
+        self.assertNotIn(self.cli("hint").strip(), output)
+        self.cli("status")
+        self.incident()
+        self.assertEqual(self.request("/api/health", port=13000)[2]["database"], "ok")
+        targets = self.request("/api/v1/targets", port=19090)[2]["data"]["activeTargets"]
+        for api in ("api-a", "api-b"):
+            self.assertTrue(any(api in t["scrapeUrl"] and t["health"] == "up"
+                                for t in targets), targets)
+
+        self.command("bash", f"labs/{LAB}/tests/shortcut.sh")
+        replies = [self.request("/orders/seed-1") for _ in range(8)]
+        self.assertEqual({s for s, _, _ in replies}, {200})
+        self.assertEqual(len({name for _, name, _ in replies}), 1)
+        self.cli("check", code=1)
+
+        self.cli("reset")
+        self.incident()
+        self.command("bash", f"labs/{LAB}/solution/solve.sh")
+        for _ in range(2):
+            self.cli("check")
+        status, _, created = self.request("/orders", b'{"item":"coffee"}')
+        self.assertEqual(status, 201)
+        self.assertEqual(created["item"], "coffee")
+        self.cli("start")
+        self.cli("check")
+        for order in (created, {"id": "seed-1", "item": "tea"}, {"id": "seed-2", "item": "coffee"}):
+            replicas = set()
+            for _ in range(8):
+                status, replica, body = self.request("/orders/" + order["id"])
+                self.assertEqual((status, body), (200, order))
+                replicas.add(replica)
+            self.assertEqual(replicas, {"api-a", "api-b"})
+
+        self.cli("reset")
+        self.incident()
+        statuses = {self.request("/orders/" + created["id"])[0] for _ in range(4)}
+        self.assertEqual(statuses, {404, 502})
+        self.cli("destroy")
+        self.cli("destroy")
+        self.cli("check", code=2)
+
+    def test_interrupted_start(self):
+        self.addCleanup(self.cli, "destroy")
+        state = self.package / ".state/attempt.json"
+        with subprocess.Popen(["bash", "lab.sh", "start", LAB], cwd=self.root,
+                              start_new_session=True, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, text=True) as process:
+            try:
+                deadline = time.monotonic() + 300
+                while time.monotonic() < deadline and process.poll() is None:
+                    if state.exists() and state.stat().st_size:
+                        project = json.loads(state.read_text())["name"]
+                        label = f"label=com.docker.compose.project={project}"
+                        if self.command("docker", "ps", "-aq", "--filter", label).strip():
+                            break
+                    time.sleep(0.1)
+                else:
+                    self.fail("Не удалось прервать запуск после создания контейнера")
+                os.killpg(process.pid, signal.SIGINT)
+                output, _ = process.communicate(timeout=45)
+                self.assertNotEqual(process.returncode, 0, output)
+            finally:
+                if process.poll() is None:
+                    os.killpg(process.pid, signal.SIGKILL)
+        self.cli("destroy")
+        for kind in ("container", "network", "volume"):
+            self.assertFalse(self.command("docker", kind, "ls", "-q", "--filter", label).strip())
+        self.cli("start")
+        self.incident()
+
+
+if __name__ == "__main__":
+    unittest.main()
