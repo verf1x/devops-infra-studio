@@ -1,6 +1,6 @@
 ---
 name: lab-spec
-description: Draft a DevOps lab specification from chat or ideas/<id>.md, review it in Practice or Author mode, or revise it before building the lab.
+description: Draft a DevOps lab specification from chat or ideas/<id>.md, review it in Practice or Author mode, revise it or confirm a version before building the lab.
 ---
 
 # Lab specification
@@ -8,6 +8,11 @@ description: Draft a DevOps lab specification from chat or ideas/<id>.md, review
 Write to the author in Russian. This skill only prepares and reviews Markdown.
 Never generate scripts, manifests or other build artifacts, install tools, create
 resources or start a lab, even when the author approves.
+
+For an existing lab, go directly to [review](references/approval.md) for
+viewing, switching modes, revising or confirming a version. Skip idea capture
+and draft creation. Read the current spec and mechanism without rewriting
+the idea or resetting the version. A view change is read-only.
 
 ## Capture the idea
 
@@ -18,12 +23,10 @@ examples before saving or quoting anything. Never echo raw input or a sensitive 
 - From chat, propose a short, spoiler-free lowercase slug such as `nginx-502`.
   Pick an ID unused in both `ideas/` and `labs/` for a new lab. Save the original
   description with those substitutions in `ideas/<id>.md`.
-- From `ideas/<id>.md`, reuse the filename stem and sanitize the file in place,
-  preserving unrelated content. Only use a single safe path component as the ID.
-
-For an existing lab, keep the current specification intact until you have read
-the review rules below. Never reinitialize an existing version or overwrite an
-unrelated lab.
+- From `ideas/<id>.md`, reuse the filename stem only if it is a single safe
+  path component and the lab ID is free. Sanitize in memory. If the source
+  contains sensitive data, warn the author and exclude it from commits.
+  Edit the source only with permission, preserving unrelated content.
 
 ## Draft
 
@@ -44,8 +47,5 @@ rejects a plausible shortcut without prescribing the fix.
 
 ## Review
 
-Follow `references/approval.md` before showing a draft, revising a lab or
-processing a mode change or confirmation. Flag any idea that gives away the
-answer without repeating it. If the review rules are unavailable, leave new
-drafts unapproved, show only the shared Practice view, and stop without
-changing existing specifications.
+Follow [the review rules](references/approval.md) before presenting a new
+draft. Pass along whether the idea already reveals the answer.
