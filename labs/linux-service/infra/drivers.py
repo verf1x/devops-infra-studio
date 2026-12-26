@@ -128,15 +128,21 @@ class VirtualBox(Machine):
         self.cmd("startvm", self.uid, "--type", "headless")
         # VirtualBox may report success even when NAT failed to bind at startup.
         # Check the host listener here. SSH still verifies the pinned guest key.
-        for attempt in range(2):
+        if not self.forward_ready():
+            self.cmd("controlvm", self.uid, "natpf1", "delete", "ssh")
+            self.cmd("controlvm", self.uid, "natpf1", forward)
+            if not self.forward_ready():
+                raise LabError(f"VirtualBox не открыл порт SSH 127.0.0.1:{self.port}.")
+
+    def forward_ready(self):
+        deadline = time.monotonic() + 4
+        while time.monotonic() < deadline:
             try:
-                with socket.create_connection(("127.0.0.1", self.port), timeout=2):
-                    return
-            except OSError as exc:
-                if attempt:
-                    raise LabError(f"VirtualBox не открыл порт SSH 127.0.0.1:{self.port}.") from exc
-                self.cmd("controlvm", self.uid, "natpf1", "delete", "ssh")
-                self.cmd("controlvm", self.uid, "natpf1", forward)
+                with socket.create_connection(("127.0.0.1", self.port), timeout=1):
+                    return True
+            except OSError:
+                time.sleep(0.25)
+        return False
 
     def info(self):
         return self.cmd("showvminfo", self.uid, "--machinereadable")
