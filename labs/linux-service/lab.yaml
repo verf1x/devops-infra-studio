@@ -1,0 +1,100 @@
+{
+  "id": "linux-service",
+  "title": "Восстановление HTTP-службы Linux",
+  "goal": "Восстановите ответ studio-ready на http://127.0.0.1:8080/ внутри ВМ. Служба должна пережить перезагрузку.",
+  "hint": "Сравните состояние службы сейчас и при загрузке гостевой ОС.",
+  "images": {
+    "vmdk": "b96aab91c1eb75bb7f3bb74879190a2e22d19bac10623049c86ada6788927cd5",
+    "img": "ce8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2"
+  },
+  "providers": {
+    "vmware": {
+      "hosts": [
+        "Windows",
+        "Linux"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "tools": "VMware Workstation · vmrun и vmware-vdiskmanager, OpenSSH, pycdlib, psutil, 2 vCPU",
+      "memory_mib": 2048,
+      "disk_mib": 10240,
+      "verified": [],
+      "image": "vmdk",
+      "cpus": 2
+    },
+    "virtualbox": {
+      "hosts": [
+        "Windows",
+        "Linux",
+        "Darwin"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "tools": "VirtualBox · VBoxManage, OpenSSH, pycdlib, psutil, 2 vCPU",
+      "memory_mib": 2048,
+      "disk_mib": 10240,
+      "verified": [],
+      "image": "vmdk",
+      "cpus": 2
+    },
+    "kvm": {
+      "hosts": [
+        "Linux"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "tools": "KVM/libvirt · virsh, virt-install, qemu-img, OpenSSH, pycdlib, psutil, 2 vCPU",
+      "memory_mib": 2048,
+      "disk_mib": 10240,
+      "verified": [],
+      "image": "img",
+      "cpus": 2
+    },
+    "hyperv": {
+      "hosts": [
+        "Windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "tools": "Hyper-V · PowerShell Hyper-V, qemu-img, OpenSSH, pycdlib, psutil, 2 vCPU",
+      "memory_mib": 2048,
+      "disk_mib": 10240,
+      "verified": [],
+      "image": "img",
+      "cpus": 2
+    },
+    "fusion": {
+      "hosts": [
+        "Darwin"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "tools": "VMware Fusion · vmrun и vmware-vdiskmanager, OpenSSH, pycdlib, psutil, 2 vCPU",
+      "memory_mib": 2048,
+      "disk_mib": 10240,
+      "verified": [],
+      "image": "vmdk",
+      "cpus": 2
+    },
+    "parallels": {
+      "hosts": [
+        "Darwin"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "tools": "Parallels Desktop · prlctl, prl_convert и qemu-img, OpenSSH, pycdlib, psutil, 2 vCPU",
+      "memory_mib": 2048,
+      "disk_mib": 10240,
+      "verified": [],
+      "image": "vmdk",
+      "cpus": 2
+    }
+  },
+  "spec_version": 1
+}
