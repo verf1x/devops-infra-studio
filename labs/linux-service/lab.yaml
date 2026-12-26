@@ -50,7 +50,10 @@
       "tools": "KVM/libvirt · virsh, virt-install, qemu-img, OpenSSH, pycdlib, psutil, 2 vCPU",
       "memory_mib": 2048,
       "disk_mib": 10240,
-      "verified": ["Ubuntu 24.04.2 x86-64 в WSL2 5.15.167.4, KVM, libvirt 10.0.0, QEMU 8.2.2"],
+      "verified": [
+        "Ubuntu 24.04.2 x86-64 в WSL2 5.15.167.4, KVM, libvirt 10.0.0, QEMU 8.2.2",
+        "Ubuntu 24.04.5 x86-64 в контейнере на Arch Linux в WSL2 6.6.87.2, KVM, libvirt 10.0.0, QEMU 8.2.2"
+      ],
       "image": "img",
       "cpus": 2
     },
