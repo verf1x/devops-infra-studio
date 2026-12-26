@@ -119,10 +119,11 @@ class VirtualBox(Machine):
         self.cmd("modifyvm", self.uid, "--memory", self.memory, "--cpus", self.cpus, "--ioapic", "on",
                  "--nic1", "nat", "--nic-type1", "virtio", "--natpf1", f"ssh,tcp,127.0.0.1,{self.port},,22",
                  "--boot1", "disk", "--boot2", "none", "--boot3", "none", "--boot4", "none")
-        self.cmd("storagectl", self.uid, "--name", "SATA", "--add", "sata", "--portcount", "2")
+        self.cmd("storagectl", self.uid, "--name", "IDE", "--add", "ide", "--controller", "PIIX4")
         for port, kind, path in [("0", "hdd", disk), ("1", "dvddrive", self.iso)]:
-            self.cmd("storageattach", self.uid, "--storagectl", "SATA", "--port", port,
+            self.cmd("storageattach", self.uid, "--storagectl", "IDE", "--port", port,
                      "--device", "0", "--type", kind, "--medium", path)
+        self.cmd("modifyvm", self.uid, "--uart1", "0x3f8", "4", "--uart-mode1", "file", self.work / "serial.log")
         self.cmd("startvm", self.uid, "--type", "headless")
 
     def info(self):
