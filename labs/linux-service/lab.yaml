@@ -32,10 +32,11 @@
       "architectures": [
         "x86_64"
       ],
-      "tools": "VirtualBox · VBoxManage, OpenSSH, pycdlib, psutil, 2 vCPU",
+      "tools": "VirtualBox · VBoxManage, OpenSSH, pycdlib, psutil, 1 vCPU на Windows, 2 vCPU на Linux и macOS",
+      "cpus_by_host": {"Windows": 1},
       "memory_mib": 2048,
       "disk_mib": 10240,
-      "verified": [],
+      "verified": ["Windows 11 Pro 26H2 x86-64, VirtualBox 7.1.8 r168469"],
       "image": "vmdk",
       "cpus": 2
     },
@@ -49,7 +50,7 @@
       "tools": "KVM/libvirt · virsh, virt-install, qemu-img, OpenSSH, pycdlib, psutil, 2 vCPU",
       "memory_mib": 2048,
       "disk_mib": 10240,
-      "verified": [],
+      "verified": ["Ubuntu 24.04.2 x86-64 в WSL2 5.15.167.4, KVM, libvirt 10.0.0, QEMU 8.2.2"],
       "image": "img",
       "cpus": 2
     },
@@ -96,5 +97,5 @@
       "cpus": 2
     }
   },
-  "spec_version": 1
+  "spec_version": 2
 }

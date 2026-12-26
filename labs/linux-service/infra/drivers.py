@@ -8,7 +8,7 @@ import re
 import shutil
 import time
 
-from hosts import PROVIDERS, LabError, hyperv, run, tool
+from hosts import PROVIDERS, LabError, cpu_count, hyperv, run, tool
 
 
 def private_ip(output):
@@ -29,7 +29,7 @@ class Machine:
         self.provider = state["provider"]
         self.iso = work / "seed.iso"
         spec = PROVIDERS[self.provider]
-        self.cpus = str(spec["cpus"])
+        self.cpus = str(cpu_count(spec))
         self.memory = str(spec["memory_mib"])
         self.disk_mib = str(spec["disk_mib"])
 
@@ -116,8 +116,9 @@ class VirtualBox(Machine):
         self.cmd("modifymedium", "disk", disk, "--resize", self.disk_mib)
         self.cmd("createvm", "--name", self.name, "--uuid", self.uid, "--ostype", "Ubuntu_64",
                  "--basefolder", self.work, "--register")
+        forward = f"ssh,tcp,127.0.0.1,{self.port},,22"
         self.cmd("modifyvm", self.uid, "--memory", self.memory, "--cpus", self.cpus, "--ioapic", "on",
-                 "--nic1", "nat", "--nic-type1", "virtio", "--natpf1", f"ssh,tcp,127.0.0.1,{self.port},,22",
+                 "--nic1", "nat", "--nic-type1", "virtio", "--natpf1", forward,
                  "--boot1", "disk", "--boot2", "none", "--boot3", "none", "--boot4", "none")
         self.cmd("storagectl", self.uid, "--name", "IDE", "--add", "ide", "--controller", "PIIX4")
         for port, kind, path in [("0", "hdd", disk), ("1", "dvddrive", self.iso)]:
@@ -125,6 +126,23 @@ class VirtualBox(Machine):
                      "--device", "0", "--type", kind, "--medium", path)
         self.cmd("modifyvm", self.uid, "--uart1", "0x3f8", "4", "--uart-mode1", "file", self.work / "serial.log")
         self.cmd("startvm", self.uid, "--type", "headless")
+        # VirtualBox may report success even when NAT failed to bind at startup.
+        # Check the host listener here. SSH still verifies the pinned guest key.
+        if not self.forward_ready():
+            self.cmd("controlvm", self.uid, "natpf1", "delete", "ssh")
+            self.cmd("controlvm", self.uid, "natpf1", forward)
+            if not self.forward_ready():
+                raise LabError(f"VirtualBox не открыл порт SSH 127.0.0.1:{self.port}.")
+
+    def forward_ready(self):
+        deadline = time.monotonic() + 4
+        while time.monotonic() < deadline:
+            try:
+                with socket.create_connection(("127.0.0.1", self.port), timeout=1):
+                    return True
+            except OSError:
+                time.sleep(0.25)
+        return False
 
     def info(self):
         return self.cmd("showvminfo", self.uid, "--machinereadable")

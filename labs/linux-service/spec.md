@@ -1,5 +1,5 @@
 ---
-version: 1
+version: 2
 status: approved
 ---
 
@@ -17,7 +17,7 @@ status: approved
 
 ## Условия запуска
 
-2 vCPU, 2 ГиБ ОЗУ, виртуальный диск 10 ГиБ. Нужны Python 3.10+, OpenSSH, право создавать ВМ, инструменты выбранного гипервизора, подготовленный локальный образ и средство создания диска NoCloud для cloud-init. [Ubuntu Cloud Images, выпуск 20261213](https://cloud-images.ubuntu.com/releases/noble/release-20261213/). Перед созданием копии сверяется SHA-256 по закреплённому значению из [SHA256SUMS](https://cloud-images.ubuntu.com/releases/noble/release-20261213/SHA256SUMS). Оригинал не подключается к гостю.
+Для VirtualBox на Windows выделяется 1 vCPU, в остальных случаях 2 vCPU. Для всех вариантов нужны 2 ГиБ ОЗУ и виртуальный диск 10 ГиБ. Нужны Python 3.10+, OpenSSH, право создавать ВМ, инструменты выбранного гипервизора, подготовленный локальный образ и средство создания диска NoCloud для cloud-init. [Ubuntu Cloud Images, выпуск 20261213](https://cloud-images.ubuntu.com/releases/noble/release-20261213/). Перед созданием копии сверяется SHA-256 по закреплённому значению из [SHA256SUMS](https://cloud-images.ubuntu.com/releases/noble/release-20261213/SHA256SUMS). Оригинал не подключается к гостю.
 
 | Файл выпуска x86-64 | SHA-256 |
 | --- | --- |
