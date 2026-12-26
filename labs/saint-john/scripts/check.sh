@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+set -o pipefail
 cd /lab-data || exit 2
 journal=logs/events.log
 reference=original/events.log
@@ -27,7 +28,9 @@ fi
 criterion "$same" "Сохранён исходный файл."
 bytes=$(stat -c %s "$initial") || exit 2
 intact=no
-if [ "$same" = yes ] && head -c "$bytes" "$reference" | cmp -s - "$initial"; then
+expected=$(sha256sum < "$initial") || exit 2
+actual=$(head -c "$bytes" "$reference" | sha256sum) || exit 2
+if [ "$same" = yes ] && [ "$actual" = "$expected" ]; then
     intact=yes
 fi
 criterion "$intact" "Сохранены начальные записи."

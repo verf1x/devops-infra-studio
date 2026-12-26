@@ -6,5 +6,5 @@ for cmd in python3 python; do
         exec "$cmd" -X utf8 lab.py "$@"
     fi
 done
-echo 'Python 3.10+ required' >&2
+echo 'Нужен Python 3.10 или новее.' >&2
 exit 2

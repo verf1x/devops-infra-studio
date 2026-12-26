@@ -10,12 +10,17 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
-BASH = r"C:\Program Files\Git\bin\bash.exe" if os.name == "nt" else "bash"
+BASH = shutil.which("bash") or "bash"
+git = shutil.which("git")
+if os.name == "nt" and git:
+    git_bash = Path(git).resolve().parents[1] / "bin/bash.exe"
+    if git_bash.exists():
+        BASH = str(git_bash)
 PS = shutil.which("powershell") or shutil.which("pwsh")
 SHELLS = {"bash": [BASH, "lab.sh"]}
 if PS:
     SHELLS["powershell"] = [PS, "-NoProfile", "-File", "lab.ps1"]
-SECOND = "powershell" if PS else "bash"
+POWERSHELL_OR_BASH = "powershell" if PS else "bash"
 
 
 class Studio(unittest.TestCase):
@@ -48,7 +53,7 @@ class Studio(unittest.TestCase):
 
     def test_lifecycle(self):
         name = self.start()
-        self.assertIn(name, self.cli(SECOND, "status"))
+        self.assertIn(name, self.cli(POWERSHELL_OR_BASH, "status"))
         details = json.loads(subprocess.check_output(["docker", "inspect", name]))[0]
         self.assertEqual(details["HostConfig"]["NetworkMode"], "none")
         self.assertEqual([m["Type"] for m in details["Mounts"]], ["volume"])
@@ -79,7 +84,7 @@ class Studio(unittest.TestCase):
         env = {"DOCKER_HOST": "tcp://127.0.0.1:1", "DOCKER_CONTEXT": ""}
         hint = self.cli("bash", "hint", **env).strip()
         self.assertTrue(hint)
-        self.assertEqual(self.cli(SECOND, "hint", **env).strip(), hint)
+        self.assertEqual(self.cli(POWERSHELL_OR_BASH, "hint", **env).strip(), hint)
         for shell in SHELLS:
             output = self.cli(shell, "list", **env)
             for word in ["saint-john", "Saint John", "журнала", "compose", "128", "100"]:
@@ -99,7 +104,7 @@ class Studio(unittest.TestCase):
     def test_check(self):
         self.assertIn("недоступна", self.cli("bash", "check", code=2))
         name = self.start()
-        self.assertIn("Размер", self.cli(SECOND, "check", code=1))
+        self.assertIn("[-] Размер", self.cli(POWERSHELL_OR_BASH, "check", code=1))
         solution = (ROOT / "labs/saint-john/solution/solve.sh").read_text(encoding="utf-8")
         self.learner(name, solution)
         for shell in SHELLS:
@@ -113,7 +118,9 @@ class Studio(unittest.TestCase):
         self.learner(name, "cd /lab-data/logs; mv old events.log; : > events.log")
         self.assertIn("начальные записи", self.cli("bash", "check", code=1))
         name = self.start("reset")
-        self.assertIn("Размер", self.cli("bash", "check", code=1))
+        self.assertIn("[-] Размер", self.cli("bash", "check", code=1))
+        subprocess.check_call(["docker", "exec", name, "mv", "/lab-data/original/initial", "/tmp/initial"])
+        self.cli("bash", "check", code=2)
         subprocess.check_call(["docker", "stop", "-t", "1", name])
         self.cli("bash", "check", code=2)
         self.assertIn("остановлен", self.cli("bash", "status"))
@@ -122,30 +129,40 @@ class Studio(unittest.TestCase):
         compose = self.root / "labs/saint-john/infra/compose/compose.yaml"
         source = compose.read_text()
         # Force a real Compose failure after the volume and container are created.
-        compose.write_text(source.replace("    init: true", "    entrypoint: [/bin/false]\n    init: true"))
+        compose.write_text(source.replace('"/run/ready"', '"/never-ready"').replace("retries: 12", "retries: 1"))
         self.addCleanup(self.cli, "bash", "destroy")
         self.assertIn("destroy", self.cli("bash", "start", code=2))
-        self.cli(SECOND, "destroy")
+        for action in ("status", "start"):
+            self.assertIn("не готов", self.cli("bash", action, code=2))
+        self.cli(POWERSHELL_OR_BASH, "destroy")
         compose.write_text(source)
         self.start()
         self.cli("bash", "check", code=1)
 
     def test_requirements(self):
         # Isolate PATH and simulate only the external Docker CLI.
+        path_env = str(self.root)
+        if os.name == "nt":
+            path_env += os.pathsep + str(Path(sys.executable).parent)
+        else:
+            for cmd in ("python", "python3"):
+                (self.root / cmd).symlink_to(sys.executable)
+            (self.root / "dirname").symlink_to(shutil.which("dirname") or "/usr/bin/dirname")
+
         def refused(message, *args):
-            result = subprocess.run([sys.executable, "-X", "utf8", "lab.py", "start", "saint-john", *args],
-                                    cwd=self.root, env={**os.environ, "PATH": str(self.root)},
-                                    capture_output=True, encoding="utf-8")
-            self.assertEqual(result.returncode, 2)
-            self.assertIn(message, result.stderr)
-            self.assertFalse((self.root / ".state/attempt.json").exists())
+            for shell in SHELLS:
+                self.assertIn(message, self.cli(shell, "start", *args, code=2, PATH=path_env))
+                self.assertFalse((self.root / "labs/saint-john/.state/attempt.json").exists())
+                self.assertFalse((self.root / "labs/saint-john/unexpected-up").exists())
 
         def fake(info):
             path = self.root / ("docker.cmd" if os.name == "nt" else "docker")
             code = 'if "%1"=="compose" (echo 2.34.0) else (echo ' + info + ')'
             if os.name != "nt":
                 code = 'if [ "$1" = compose ]; then echo 2.34.0; else echo \'' + info + '\'; fi'
-            path.write_text(("@echo off\n" if os.name == "nt" else "#!/bin/sh\n") + code)
+            guard = ('@echo off\nif "%2"=="-p" echo up > unexpected-up\n' if os.name == "nt"
+                     else '#!/bin/sh\nif [ "$2" = -p ]; then echo up > unexpected-up; fi\n')
+            path.write_text(guard + code)
             path.chmod(0o755)
             return path
 
@@ -181,9 +198,8 @@ class Studio(unittest.TestCase):
         output = self.cli("bash", "start", code=2, DOCKER_HOST="tcp://127.0.0.1:1", DOCKER_CONTEXT="")
         self.assertIn("Docker Engine", output)
 
-    @unittest.skipUnless(PS, "PowerShell unavailable")
     def test_start(self):
-        name = self.start(shell="powershell")
+        name = self.start(shell=POWERSHELL_OR_BASH)
         self.assertEqual(subprocess.check_output(["docker", "exec", "-u", "learner", name, "id", "-un"]), b"learner\n")
         self.assertIn(name, self.cli("bash", "start"))
         size = "stat -c %s /lab-data/logs/events.log"

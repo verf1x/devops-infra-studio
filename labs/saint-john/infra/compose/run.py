@@ -8,17 +8,22 @@ import socket
 import subprocess
 import sys
 import time
+from typing import NamedTuple
 import uuid
 
 LAB = json.loads(Path("lab.yaml").read_text(encoding="utf-8"))
 STATE = Path(".state/attempt.json")
 
 
-def docker(*args, timeout=15, **env):
+def docker_path() -> str:
     executable = shutil.which("docker")
     if not executable:
         raise RuntimeError("команда docker не найдена. Нужен Docker с Compose.")
-    result = subprocess.run([executable, *args], env={**os.environ, **env}, timeout=timeout,
+    return executable
+
+
+def docker(*args, timeout=15, **env):
+    result = subprocess.run([docker_path(), *args], env={**os.environ, **env}, timeout=timeout,
                             capture_output=True, encoding="utf-8", errors="replace")
     if result.returncode:
         raise RuntimeError(result.stderr.strip() or "Ошибка Docker")
@@ -26,8 +31,7 @@ def docker(*args, timeout=15, **env):
 
 
 def engine_info(starting):
-    if not shutil.which("docker"):
-        raise RuntimeError("команда docker не найдена. Нужен Docker с Compose.")
+    docker_path()
     if starting:
         try:
             version = docker("compose", "version", "--short")
@@ -47,6 +51,26 @@ def engine_info(starting):
     return info
 
 
+def free_space(info):
+    yield shutil.disk_usage(".").free
+    if sys.platform == "linux" and info.get("DockerRootDir"):
+        root = Path(info["DockerRootDir"])
+        if root.exists():
+            yield shutil.disk_usage(root).free
+            return
+    if sys.platform == "win32" and info.get("OperatingSystem") == "Docker Desktop" and shutil.which("wsl.exe"):
+        result = subprocess.run(
+            ["wsl.exe", "-d", "docker-desktop", "--", "df", "-Pk", "/mnt/docker-desktop-disk"],
+            capture_output=True, timeout=10)
+        if result.returncode == 0:
+            columns = result.stdout.splitlines()[-1].split()
+            if len(columns) >= 6 and columns[3].isdigit():
+                yield int(columns[3]) * 1024
+                return
+    print("Свободное место в хранилище Docker проверить не удалось. Проверьте его отдельно.",
+          file=sys.stderr)
+
+
 def preflight(info):
     requirements = LAB["providers"]["compose"]
     aliases = {"amd64": "x86_64", "aarch64": "arm64"}
@@ -57,7 +81,7 @@ def preflight(info):
         raise RuntimeError("Нужны Linux-контейнеры на Windows, Linux или macOS.")
     if info["MemTotal"] < requirements["memory_mib"] * 2**20:
         raise RuntimeError(f"Недостаточно памяти. Нужно {requirements['memory_mib']} МиБ.")
-    if shutil.disk_usage(".").free < requirements["disk_mib"] * 2**20:
+    if min(free_space(info)) < requirements["disk_mib"] * 2**20:
         raise RuntimeError(f"Недостаточно места на диске. Нужно {requirements['disk_mib']} МиБ.")
     for port in requirements["ports"]:
         with socket.socket() as sock:
@@ -67,7 +91,12 @@ def preflight(info):
                 raise RuntimeError(f"Недоступен порт {port} на 127.0.0.1.") from error
 
 
-def owned(attempt):
+class Resources(NamedTuple):
+    container: str | None = None
+    volume: str | None = None
+
+
+def owned(attempt) -> Resources:
     """Check both resources before deleting either, even after a partial start."""
     name = attempt["name"]
     if not re.fullmatch("sj-[a-f0-9]{32}", name):
@@ -85,14 +114,14 @@ def owned(attempt):
         if labels.get("studio.attempt") != name or labels.get("com.docker.compose.project") != name:
             raise RuntimeError(f"Принадлежность {resource} не подтверждена. Операция отменена.")
         ids.append(item["Id"] if kind == "container" else item["Name"])
-    return ids
+    return Resources(*ids)
 
 
-def remove(container, volume):
-    if container:
-        docker("rm", "-f", container)
-    if volume:
-        docker("volume", "rm", volume)
+def remove(resources: Resources):
+    if resources.container:
+        docker("rm", "-f", resources.container)
+    if resources.volume:
+        docker("volume", "rm", resources.volume)
     STATE.unlink()
     print("Стенд удалён.")
 
@@ -115,7 +144,7 @@ def create(engine):
 
 def check(container):
     result = subprocess.run(
-        ["docker", "exec", container, "/usr/local/bin/check.sh"],
+        [docker_path(), "exec", container, "/usr/local/bin/check.sh"],
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, encoding="utf-8", timeout=15)
     print(result.stdout, end="")
     if result.returncode == 0:
@@ -135,18 +164,20 @@ def main(action):
     info = engine_info(action in ("start", "reset"))
     if attempt and attempt["engine"] != info["ID"]:
         raise RuntimeError("Вернитесь к Docker Engine, где создана попытка.")
-    container, volume = owned(attempt) if attempt else (None, None)
+    resources = owned(attempt) if attempt else Resources()
     if action == "destroy":
-        remove(container, volume)
+        remove(resources)
         return 0
-    if action == "reset" or not attempt:
+    if action in ("reset", "start"):
         preflight(info)
+    if action == "reset" or not attempt:
         if attempt:
             print("Изменения текущей попытки будут потеряны.", flush=True)
-            remove(container, volume)
+            remove(resources)
         name = create(info["ID"])
     else:
-        if not (container and volume):
+        container = resources.container
+        if not (container and resources.volume):
             raise RuntimeError("Запуск прерван. Выполните destroy saint-john и повторите start.")
         name = attempt["name"]
         state = docker("inspect", "-f", "{{.State.Status}}", container)
@@ -157,12 +188,15 @@ def main(action):
                 print(f"Стенд {name} остановлен. Выполните start saint-john.")
                 return 0
             docker("start", container)
-            for _ in range(30):
-                if docker("inspect", "-f", "{{.State.Health.Status}}", container) == "healthy":
-                    break
-                time.sleep(1)
-            else:
-                raise RuntimeError("Стенд не готов. Проверьте status saint-john.")
+        for _ in range(30):
+            health = docker("inspect", "-f", "{{.State.Health.Status}}", container)
+            if health == "healthy":
+                break
+            if action == "status" or health != "starting":
+                raise RuntimeError(f"Стенд не готов ({health}). Проверьте запуск или выполните reset saint-john.")
+            time.sleep(1)
+        else:
+            raise RuntimeError("Стенд не готов. Проверьте status saint-john.")
     print("Стенд запущен.")
     print(LAB["title"], LAB["goal"])
     print("Вход в стенд:")
