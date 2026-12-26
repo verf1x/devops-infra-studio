@@ -60,6 +60,28 @@ class Orders(unittest.TestCase):
         self.assertEqual({code for code, _, _ in replies}, {201, 502})
         self.cli("check", code=1)
 
+    def test_remote_engine(self):
+        with socket.socket() as listener:
+            listener.bind(("127.0.0.1", 0))
+            listener.listen()
+            listener.setblocking(False)
+            host = f"tcp://127.0.0.1:{listener.getsockname()[1]}"
+            output = self.command("env", "-u", "DOCKER_CONTEXT", f"DOCKER_HOST={host}",
+                                  "bash", "lab.sh", "start", LAB, code=2)
+            self.assertIn("локальный Docker", output)
+            self.assertFalse((self.package / ".state/attempt.json").exists())
+            with self.assertRaises(BlockingIOError):
+                listener.accept()
+
+            config = f"DOCKER_CONFIG={self.root}/docker-config"
+            self.command("env", config, "docker", "context", "create", "remote",
+                         "--docker", f"host={host}")
+            output = self.command("env", config, "DOCKER_CONTEXT=remote",
+                                  "bash", "lab.sh", "start", LAB, code=2)
+            self.assertIn("локальный Docker", output)
+            with self.assertRaises(BlockingIOError):
+                listener.accept()
+
     def test_busy_port(self):
         with socket.socket() as listener:
             listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -96,6 +118,17 @@ class Orders(unittest.TestCase):
         self.command("bash", f"labs/{LAB}/solution/solve.sh")
         for _ in range(2):
             self.cli("check")
+        project = json.loads((self.package / ".state/attempt.json").read_text())["name"]
+        for service in ("prometheus", "grafana"):
+            container = self.command("docker", "ps", "-q", "--filter",
+                                     f"label=com.docker.compose.project={project}", "--filter",
+                                     f"label=com.docker.compose.service={service}").strip()
+            self.command("docker", "pause", container)
+            try:
+                self.assertIn(f"[-] {service}", self.cli("check", code=1))
+            finally:
+                self.command("docker", "unpause", container)
+        self.cli("check")
         status, _, created = self.request("/orders", b'{"item":"coffee"}')
         self.assertEqual(status, 201)
         self.assertEqual(created["item"], "coffee")
@@ -124,6 +157,8 @@ class Orders(unittest.TestCase):
         self.cli("check", code=2)
 
     def test_interrupted_start(self):
+        unrelated = self.command("docker", "volume", "create").strip()
+        self.addCleanup(self.command, "docker", "volume", "rm", unrelated)
         self.addCleanup(self.cli, "destroy")
         state = self.package / ".state/attempt.json"
         with subprocess.Popen(["bash", "lab.sh", "start", LAB], cwd=self.root,
@@ -148,7 +183,9 @@ class Orders(unittest.TestCase):
                     os.killpg(process.pid, signal.SIGKILL)
         self.cli("destroy")
         for kind in ("container", "network", "volume"):
-            self.assertFalse(self.command("docker", kind, "ls", "-q", "--filter", label).strip())
+            flags = ["-a"] if kind == "container" else []
+            self.assertFalse(self.command("docker", kind, "ls", *flags, "-q", "--filter", label).strip())
+        self.command("docker", "volume", "inspect", unrelated)
         self.cli("start")
         self.incident()
 

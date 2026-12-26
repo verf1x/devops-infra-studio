@@ -1,4 +1,5 @@
 import json
+from http.client import HTTPConnection, HTTPException
 import os
 from pathlib import Path
 import platform
@@ -30,6 +31,11 @@ def docker(*args, timeout=15, **env):
 
 def engine_info(starting):
     docker_path()
+    host = os.environ.get("DOCKER_HOST")
+    if (host and not host.startswith("unix:///")) or not docker(
+        "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"
+    ).startswith("unix:///"):
+        raise RuntimeError("Нужен локальный Docker Engine с Unix-сокетом.")
     if starting:
         try:
             version = docker("compose", "version", "--short")
@@ -157,6 +163,29 @@ def create(engine):
     return name
 
 
+def monitoring_ready(running):
+    ready = True
+    for service, port, path in (("prometheus", 19090, "/-/ready"),
+                                ("grafana", 13000, "/api/health")):
+        ok = False
+        if service in running:
+            connection = HTTPConnection("127.0.0.1", port, timeout=2)
+            try:
+                connection.request("GET", path)
+                with connection.getresponse() as response:
+                    ok = response.status == 200
+                    if ok and service == "grafana":
+                        health = json.loads(response.read(65536))
+                        ok = isinstance(health, dict) and health.get("database") == "ok"
+            except (OSError, HTTPException, ValueError, RecursionError):
+                ok = False
+            finally:
+                connection.close()
+        print("[+]" if ok else "[-]", service, "доступен по HTTP.", flush=True)
+        ready &= ok
+    return ready
+
+
 def main(action):
     attempt = json.loads(STATE.read_text()) if STATE.exists() else None
     if not attempt and action in ("destroy", "status", "check"):
@@ -171,7 +200,7 @@ def main(action):
         return 0
     containers = resources.get("container", [])
     running = {c["Config"]["Labels"]["com.docker.compose.service"] for c in containers
-               if c["State"]["Running"]}
+               if c["State"]["Status"] == "running"}
     if action in ("start", "reset"):
         busy = {int(p["HostPort"]) for c in containers
                 for bindings in c["NetworkSettings"]["Ports"].values() for p in (bindings or [])}
@@ -188,8 +217,8 @@ def main(action):
         if action == "check":
             if "nginx" not in running:
                 raise RuntimeError("Общий адрес недоступен. Проверьте status nginx-502.")
-            if not {"grafana", "prometheus"} <= running:
-                print("Мониторинг остановлен. Нет зачёта.")
+            if not monitoring_ready(running):
+                print("Нет зачёта.")
                 return 1
             return grade()
         if action == "start" and running != SERVICES:
@@ -198,7 +227,7 @@ def main(action):
             docker(*compose(name), "start", timeout=90)
             containers = inventory(name)["container"]
         if any(c["State"].get("Health", {}).get("Status") != "healthy"
-               or not c["State"]["Running"] for c in containers) or len(containers) != len(SERVICES):
+               or c["State"]["Status"] != "running" for c in containers) or len(containers) != len(SERVICES):
             raise RuntimeError("Не все сервисы готовы. Проверьте состояние контейнеров.")
     print("Стенд запущен.")
     print(LAB["title"], LAB["goal"])
