@@ -56,7 +56,9 @@ class Fixture(unittest.TestCase):
 class Commands(Fixture):
     def test_workstation(self):
         for shell in SHELLS:
-            self.assertIn("VMware Workstation", self.cli("list", shell=shell))
+            catalog = self.cli("list", shell=shell)
+            self.assertIn("VMware Workstation", catalog)
+            self.assertIn("1 vCPU на Windows, 2 vCPU на Linux и macOS", catalog)
             out = self.cli("start", "--provider", "vmware", shell=shell, code=2)
             self.assertIn("vmware", out.lower())
             self.assertNotIn("Docker", out)
@@ -153,6 +155,9 @@ class RealVM(Fixture):
         super().setUp()
         self.provider = os.environ["STUDIO_TEST_PROVIDER"]
         self.env["STUDIO_IMAGE_DIR"] = os.environ["STUDIO_IMAGE_DIR"]
+        if self.provider == "kvm":
+            # QEMU needs traversal through mkdtemp's private parent to reach the guest disk.
+            self.root.chmod(0o711)
         if self.provider == "virtualbox":
             vbox = shutil.which("VBoxManage")
             if not vbox and os.name == "nt":
@@ -186,6 +191,8 @@ class RealVM(Fixture):
         self.assertIn(self.provider, self.cli("status"))
         entry = output.splitlines()[-1].split()
         self.assertIn("learner", self.guest(entry, "id -un"))
+        expected = 1 if self.provider == "virtualbox" and platform.system() == "Windows" else 2
+        self.assertEqual(self.guest(entry, "nproc").strip(), str(expected))
         self.assertIn(entry[2], self.cli("start", shell=SHELLS[-1]))
         other = "vmware" if self.provider != "vmware" else "virtualbox"
         self.assertIn("destroy", self.cli("start", "--provider", other, code=2))

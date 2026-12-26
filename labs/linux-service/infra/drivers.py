@@ -8,7 +8,7 @@ import re
 import shutil
 import time
 
-from hosts import PROVIDERS, LabError, hyperv, run, tool
+from hosts import PROVIDERS, LabError, cpu_count, hyperv, run, tool
 
 
 def private_ip(output):
@@ -29,7 +29,7 @@ class Machine:
         self.provider = state["provider"]
         self.iso = work / "seed.iso"
         spec = PROVIDERS[self.provider]
-        self.cpus = str(spec["cpus"])
+        self.cpus = str(cpu_count(spec))
         self.memory = str(spec["memory_mib"])
         self.disk_mib = str(spec["disk_mib"])
 

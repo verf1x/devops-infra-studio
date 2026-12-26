@@ -65,6 +65,10 @@ def digest(path):
     return sha.hexdigest()
 
 
+def cpu_count(spec):
+    return spec.get("cpus_by_host", {}).get(platform.system(), spec["cpus"])
+
+
 def preflight(provider, driver):
     spec = PROVIDERS[provider]
     if platform.system() not in spec["hosts"]:
@@ -80,8 +84,9 @@ def preflight(provider, driver):
         if importlib.util.find_spec(module) is None:
             raise LabError(f"нет {module}, см. requirements.txt")
     import psutil
-    if (os.cpu_count() or 0) < spec["cpus"] or psutil.virtual_memory().available < spec["memory_mib"] * 2**20:
-        raise LabError(f"нужны {spec['cpus']} vCPU и {spec['memory_mib']} МиБ свободной памяти")
+    cpus = cpu_count(spec)
+    if (os.cpu_count() or 0) < cpus or psutil.virtual_memory().available < spec["memory_mib"] * 2**20:
+        raise LabError(f"нужны {cpus} vCPU и {spec['memory_mib']} МиБ свободной памяти")
     if shutil.disk_usage(".").free < spec["disk_mib"] * 2**20:
         raise LabError(f"нужно {spec['disk_mib']} МиБ свободного места на диске")
     image = image_path(provider)
