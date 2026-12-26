@@ -93,6 +93,14 @@ class GradeTest(unittest.TestCase):
         self.server.delete = cycle([502, 502, 204])
         self.assertEqual("", self.check(0, incident=True))
 
+    def test_interrupted_post_preserves_completed_results(self):
+        self.server.post = iter([None])
+        self.assertEqual(self.check(2).splitlines(), [
+            "[+] Исходные заказы доступны без ошибок.",
+            "[+] Обе реплики обслуживают клиентов.",
+            "Проверка не завершена.",
+        ])
+
     def test_disconnect_overrides_failed_criterion(self):
         self.server.replica = lambda path: "api-a"
         self.server.post = iter([201, None])
@@ -102,7 +110,6 @@ class GradeTest(unittest.TestCase):
     def test_deadline_covers_entire_response(self):
         self.server.slow = True
         self.check(2)
-
 
     def test_requires_both_replicas_for_each_seed(self):
         self.server.replica = lambda path: "api-a" if path.endswith("seed-1") else "api-b"

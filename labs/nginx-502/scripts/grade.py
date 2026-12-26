@@ -92,24 +92,24 @@ def check_orders(port, incident=False):
     return passed and (not incident or statuses == {201, 502})
 
 
+def report(passed, criterion):
+    print("[+]" if passed else "[-]", criterion)
+
+
 def main(incident=False, port=18080):
     try:
         if incident:
             return 0 if check_orders(port, True) else 1
         intact, balanced = check_seeds(port)
+        report(intact, "Исходные заказы доступны без ошибок.")
+        report(balanced, "Обе реплики обслуживают клиентов.")
         writable = check_orders(port)
+        report(writable, "Заказы создаются и читаются без ошибок.")
     except (HTTPException, OSError):
         if not incident:
             print("Проверка не завершена.")
         return 2
-    results = {
-        "Исходные заказы сохранены.": intact,
-        "Обе реплики обслуживают клиентов.": balanced,
-        "Заказы создаются и читаются без ошибок.": writable,
-    }
-    for criterion, passed in results.items():
-        print("[+]" if passed else "[-]", criterion)
-    if all(results.values()):
+    if intact and balanced and writable:
         print("Зачёт.")
         return 0
     print("Нет зачёта.")
