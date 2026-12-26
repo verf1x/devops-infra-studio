@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import shutil
 import signal
+import socket
 import subprocess
 import tempfile
 import time
@@ -59,6 +60,15 @@ class Orders(unittest.TestCase):
         self.assertEqual({code for code, _, _ in replies}, {201, 502})
         self.cli("check", code=1)
 
+    def test_busy_port(self):
+        with socket.socket() as listener:
+            listener.bind(("127.0.0.1", 18080))
+            listener.listen()
+            self.assertIn("18080", self.cli("start", code=2))
+            self.assertFalse((self.package / ".state/attempt.json").exists())
+            with socket.create_connection(listener.getsockname(), timeout=1):
+                pass
+
     def test_lifecycle(self):
         self.addCleanup(self.cli, "destroy")
         output = self.cli("start")
@@ -97,6 +107,12 @@ class Orders(unittest.TestCase):
                 self.assertEqual((status, body), (200, order))
                 replicas.add(replica)
             self.assertEqual(replicas, {"api-a", "api-b"})
+
+        # Losing a seed must fail even when both replicas are reachable.
+        deletion = Request("http://127.0.0.1:18080/orders/seed-1", method="DELETE")
+        with urlopen(deletion, timeout=2) as response:
+            self.assertEqual(response.status, 204)
+        self.cli("check", code=1)
 
         self.cli("reset")
         self.incident()
