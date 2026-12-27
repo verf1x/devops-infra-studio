@@ -6,17 +6,17 @@ import uuid
 
 import guest
 from drivers import DRIVERS
-from hosts import LAB, PROVIDERS, STATE, LabError, image_path, preflight
+from hosts import LAB, PROVIDERS, STATE, LabError, check_capacity, image_path, preflight
 
 LAB_ID = LAB["id"]
 RECORD = STATE / "attempt.json"
 
 
-def choose(requested, exercise):
+def choose(requested, exercise, reclaim_mib=0):
     ready, errors = [], []
     for provider in [requested] if requested else PROVIDERS:
         try:
-            preflight(provider, DRIVERS[provider])
+            preflight(provider, DRIVERS[provider], reclaim_mib)
             if hasattr(exercise, "preflight"):
                 exercise.preflight()
         except (LabError, OSError) as exc:
@@ -128,9 +128,11 @@ def main(action, requested, exercise=guest):
             destroy(vm, state, exercise)
             return 0
         if action == "reset":
-            provider = choose(vm.provider, exercise)
+            reclaim = int(vm.memory) if vm.running() else 0
+            provider = choose(vm.provider, exercise, reclaim)
             print("Изменения ВМ будут потеряны. Сеансы SSH закроются.", flush=True)
             destroy(vm, state, exercise)
+            check_capacity(PROVIDERS[provider])
             vm = create(provider, exercise)
         elif not state["ready"] or not vm.running():
             raise LabError(f"Стенд не готов. Выполните reset или destroy {LAB_ID}.")
