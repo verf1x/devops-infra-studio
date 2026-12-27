@@ -91,13 +91,19 @@ class VMware(Machine):
 class VirtualBox(Machine):
     @staticmethod
     def probe(provider):
+        version = run("VBoxManage", "--version")
+        major = re.search(r"^(\d+)\.", version, re.MULTILINE)
+        if not major or int(major[1]) < 7:
+            raise LabError("нужен VirtualBox 7 или новее")
         info = run("VBoxManage", "list", "hostinfo")
         if "supports HW virtualization: no" in info:
             raise LabError("нет аппаратной виртуализации")
 
     def __init__(self, work, state):
         super().__init__(work, state)
+        self.state = state
         self.port = state["port"]
+        self.attachments = [("0", "hdd", self.work / "disk.vdi"), ("1", "dvddrive", self.iso)]
 
     @staticmethod
     def parameters():
@@ -116,12 +122,11 @@ class VirtualBox(Machine):
         self.cmd("modifymedium", "disk", disk, "--resize", self.disk_mib)
         self.cmd("createvm", "--name", self.name, "--uuid", self.uid, "--ostype", "Ubuntu_64",
                  "--basefolder", self.work, "--register")
-        forward = f"ssh,tcp,127.0.0.1,{self.port},,22"
         self.cmd("modifyvm", self.uid, "--memory", self.memory, "--cpus", self.cpus, "--ioapic", "on",
-                 "--nic1", "nat", "--nic-type1", "virtio", "--natpf1", forward,
+                 "--nic1", "nat", "--nic-type1", "virtio", "--natpf1", self.ssh_rule(),
                  "--boot1", "disk", "--boot2", "none", "--boot3", "none", "--boot4", "none")
         self.cmd("storagectl", self.uid, "--name", "IDE", "--add", "ide", "--controller", "PIIX4")
-        for port, kind, path in [("0", "hdd", disk), ("1", "dvddrive", self.iso)]:
+        for port, kind, path in self.attachments:
             self.cmd("storageattach", self.uid, "--storagectl", "IDE", "--port", port,
                      "--device", "0", "--type", kind, "--medium", path)
         self.cmd("modifyvm", self.uid, "--uart1", "0x3f8", "4", "--uart-mode1", "file", self.work / "serial.log")
@@ -130,9 +135,16 @@ class VirtualBox(Machine):
         # Check the host listener here. SSH still verifies the pinned guest key.
         if not self.forward_ready():
             self.cmd("controlvm", self.uid, "natpf1", "delete", "ssh")
-            self.cmd("controlvm", self.uid, "natpf1", forward)
+            # The original port may have been taken while the disk was cloned.
+            # create() persists this same state when provisioning succeeds.
+            self.port = self.parameters()["port"]
+            self.state["port"] = self.port
+            self.cmd("controlvm", self.uid, "natpf1", self.ssh_rule())
             if not self.forward_ready():
                 raise LabError(f"VirtualBox не открыл порт SSH 127.0.0.1:{self.port}.")
+
+    def ssh_rule(self):
+        return f"ssh,tcp,127.0.0.1,{self.port},,22"
 
     def forward_ready(self):
         deadline = time.monotonic() + 4
@@ -157,7 +169,15 @@ class VirtualBox(Machine):
         if self.uid in self.cmd("list", "vms"):
             info = self.info().replace("\\\\", "\\")
             expected = self.work / self.name / (self.name + ".vbox")
-            self.require(f'CfgFile="{expected}"' in info and f'name="{self.name}"' in info)
+            fields = dict(re.findall(r'^"?([^"=\n]+)"?="(.*)"$', info, re.MULTILINE))
+            self.require(fields.get("CfgFile") == str(expected) and fields.get("name") == self.name)
+            # Interrupted creation can leave empty slots. Never power off a VM with foreign media.
+            slots = {f"IDE-{port}-0": path for port, _, path in self.attachments}
+            for key, value in fields.items():
+                if key.startswith("storagecontrollername"):
+                    self.require(key == "storagecontrollername0" and value == "IDE")
+                if re.fullmatch(r"IDE-[0-9]+-[0-9]+", key) and value not in ("none", "emptydrive"):
+                    self.require(key in slots and Path(value) == slots[key])
             if 'VMState="running"' in info or 'VMState="paused"' in info:
                 self.cmd("controlvm", self.uid, "poweroff")
                 time.sleep(1)
