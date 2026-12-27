@@ -8,7 +8,7 @@ import time
 from hosts import LabError, run, tool
 
 
-def seed(work):
+def seed(work, hostname="linux-service"):
     import pycdlib
     for name in ("learner", "host"):
         run("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", name, "-f", work / name)
@@ -21,7 +21,9 @@ def seed(work):
         "ssh_pwauth": False,
         "ssh_keys": {"ed25519_private": (work / "host").read_text(), "ed25519_public": host_key},
     }
-    meta = {"instance-id": work.name, "local-hostname": "linux-service"}
+    if hostname != "linux-service":
+        config["manage_etc_hosts"] = "localhost"
+    meta = {"instance-id": work.name, "local-hostname": hostname}
     iso = pycdlib.PyCdlib()
     iso.new(vol_ident="CIDATA", rock_ridge="1.09")
     for name, value in [("meta-data", json.dumps(meta)), ("user-data", "#cloud-config\n" + json.dumps(config))]:

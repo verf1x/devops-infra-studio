@@ -1,0 +1,23 @@
+{
+  "id": "orders-gateway",
+  "spec_version": 1,
+  "title": "Заказы недоступны после обновления",
+  "goal": "Восстановите чтение и запись заказов через http://127.0.0.1:8080 внутри ВМ. Сохраните данные и мониторинг.",
+  "hint": "Сопоставьте время одного запроса с записями в журналах на каждом участке пути.",
+  "images": {"vmdk": "b96aab91c1eb75bb7f3bb74879190a2e22d19bac10623049c86ada6788927cd5"},
+  "providers": {
+    "vmware": {
+      "hosts": ["Windows"],
+      "architectures": ["x86_64"],
+      "tools": "VMware Workstation 25, NAT, OpenSSH, pycdlib, psutil, 2 vCPU. Docker Compose внутри ВМ",
+      "cpus": 2,
+      "memory_mib": 6144,
+      "disk_mib": 30720,
+      "guest_memory_mib": 4096,
+      "guest_disk_mib": 20480,
+      "ports": [],
+      "image": "vmdk",
+      "verified": []
+    }
+  }
+}
