@@ -21,7 +21,10 @@ def choose(requested):
         else:
             ready.append(provider)
     if not ready:
-        raise LabError("Нет подходящей среды.\n  " + "\n  ".join(errors))
+        if requested:
+            raise LabError(errors[0])
+        raise LabError("Нет подходящей среды. Достаточно одного из перечисленных гипервизоров.\n  "
+                       + "\n  ".join(errors))
     if len(ready) == 1:
         return ready[0]
     options = "\n".join(f"  {number}. --provider {name}" for number, name in enumerate(ready, 1))
