@@ -9,6 +9,7 @@
 | [Saint John](labs/saint-john/README.md) | Остановить рост журнала и сохранить исходные записи | Docker Compose с Linux-контейнерами |
 | [HTTP 502 после релиза](labs/nginx-502/README.md) | Восстановить оформление заказов через обе реплики API без потери данных | Linux x86-64, в том числе WSL2, и локальный Docker Compose |
 | [Служба Linux](labs/linux-service/README.md) | Восстановить HTTP-службу так, чтобы она работала после перезагрузки ВМ | Гипервизор, образ Ubuntu 24.04 и SSH |
+| [Заказы недоступны после обновления](labs/orders-gateway/README.md) | Восстановить связь между службой на ВМ и контейнерами | Windows 11 Pro x86-64, VMware Workstation 25 |
 
 Для всех лабораторий нужен Python 3.10 или новее. Команда `list` показывает требования и проверенные версии для каждого варианта запуска. Инструкции по подготовке хоста открываются по ссылкам в таблице.
 
@@ -42,4 +43,4 @@
 
 [![Как автор готовит лабораторию, а ученик запускает стенд и проверяет решение](docs/learning-studio.png)](docs/learning-studio.png)
 
-[Спецификация первой версии](docs/studio-v1.md) · [Словарь](GLOSSARY.md) · [Следующий этап — ВМ и контейнеры в одном стенде](https://github.com/verf1x/devops-infra-studio/issues/3)
+[Спецификация первой версии](docs/studio-v1.md) · [Словарь](GLOSSARY.md) · [Этап 4 — ВМ и контейнеры в одном стенде](https://github.com/verf1x/devops-infra-studio/issues/3)

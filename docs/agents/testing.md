@@ -17,4 +17,6 @@ Run each available shell on its target host and report skips.
 - Saint John: `python -X utf8 labs/saint-john/tests/test_studio.py -v`.
 - HTTP 502: `python -X utf8 labs/nginx-502/tests/test_grade.py -v` for the HTTP checker and `python -X utf8 labs/nginx-502/tests/test_orders.py -v` for the Linux x86-64 lifecycle. Reserve localhost ports 18080, 19090 and 13000 for this suite. Run only one copy at a time.
 
-Both lifecycle suites require Docker with Linux containers and Compose.
+The Saint John and HTTP 502 suites require Docker with Linux containers and Compose.
+
+For orders-gateway run `python -X utf8 labs/orders-gateway/tests/test_gateway.py -v` on Windows. Set STUDIO_TEST_PROVIDER=vmware and STUDIO_IMAGE_DIR to the Ubuntu VMDK directory to opt into the isolated VM and container lifecycle, including failed setup after VM and database creation. Run serially. Compare the host VM inventory before and after the suite.
