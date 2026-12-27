@@ -3,7 +3,6 @@ import json
 import signal
 import subprocess
 import sys
-import time
 import uuid
 from http.client import HTTPConnection, HTTPException
 from urllib.parse import urlencode
@@ -41,11 +40,9 @@ def seed():
 def roundtrip():
     item = uuid.uuid4().hex
     changed = uuid.uuid4().hex
-    status, created = request(8080, "/orders", item)
-    if status != 201:
-        return False
     try:
-        if not isinstance(created, dict):
+        status, created = request(8080, "/orders", item)
+        if status != 201 or not isinstance(created, dict):
             return False
         key = str(uuid.UUID(created["id"]))
         if created != {"id": key, "item": item}:
@@ -53,14 +50,20 @@ def roundtrip():
         if sql(f"UPDATE orders SET item='{changed}' WHERE id='{key}' AND item='{item}' RETURNING id") != key:
             return False
         path = "/orders/" + key
-        return (request(8080, path) == (200, {"id": key, "item": changed})
-                and f"GET {path} HTTP/" in compose("logs", "--tail", "100", "api"))
+        if request(8080, path) != (200, {"id": key, "item": changed}):
+            return False
+        marker = f"GET {path} HTTP/"
+        access = subprocess.check_output(["tail", "-n", "100", "/var/log/nginx/access.log"],
+                                         timeout=2, text=True)
+        return marker in access and marker in compose("logs", "--tail", "100", "api")
     finally:
         sql(f"DELETE FROM orders WHERE item IN ('{item}', '{changed}')")
 
 
 def monitoring():
-    query = urlencode({"query": 'up{job="orders"}'})
+    target = '{job="orders",instance="api:8000"}'
+    counter = 'orders_created_total{job="orders",instance="api:8000",replica="gateway"}'
+    query = urlencode({"query": f"up{target} == 1 and on(job,instance) (time() - timestamp({counter}) < 15)"})
     for port, prefix in ((9090, ""), (3000, "/api/datasources/proxy/uid/prometheus")):
         status, result = request(port, prefix + "/api/v1/query?" + query)
         if status != 200 or not any(r["value"][1] == "1" for r in result["data"]["result"]):

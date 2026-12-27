@@ -9,6 +9,7 @@ For each new kind of change, agree with the owner on what to test and where, the
 | Container exercise | Real Docker Compose in an isolated copy | Learner access, symptom, workarounds, fix, reset and scoped cleanup | Other hypervisors |
 | VM selection | lab.ps1 and lab.sh | CLI selection, incompatible hosts, missing dependencies and refusal with simulated external tools | Guest boot |
 | VM exercise | Real hypervisor in an isolated copy | SSH, HTTP outage, temporary workaround, persistent fix after reboot, reset and recovery, base image integrity | Unavailable host/architecture combinations |
+| Mixed exercise | Clean copy on VMware with Compose inside the guest | Check the complete request path, reject partial recovery, reset, interrupt after VM and DB creation and verify scoped cleanup | Other providers |
 
 Run `python -X utf8 labs/linux-service/tests/test_vm.py -v`. See the lab README for the opt-in real VM suite. Report the exact host and tool versions tested.
 

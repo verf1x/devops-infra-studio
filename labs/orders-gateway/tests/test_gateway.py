@@ -46,7 +46,6 @@ class Gateway(unittest.TestCase):
         self.assertIn("vmdk", output)
         self.assertFalse((self.lab / ".state/attempt.json").exists())
 
-
     def ssh(self, entry, script):
         return subprocess.run(entry + ["sh -es"], input=script.encode(), cwd=self.root,
                               capture_output=True, check=True, timeout=90).stdout.decode()
@@ -73,6 +72,7 @@ class Gateway(unittest.TestCase):
         self.addCleanup(self.cli, "destroy")
         self.assertIn("Штатная работа подтверждена", output)
         entry = output.splitlines()[-1].split()
+        self.assertIn(entry[2], self.cli("status"))
         self.assertIn("learner", self.ssh(entry, "id -un"))
         self.assertIn("502", self.ssh(entry, "curl -so /dev/null -w '%{http_code}' http://127.0.0.1:8080/orders/seed-1"))
         self.cli("check", 1)

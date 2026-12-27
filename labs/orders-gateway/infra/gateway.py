@@ -6,7 +6,7 @@ import socket
 import tarfile
 
 import guest
-from hosts import LabError
+from hosts import LabError, run
 
 API = Path("../nginx-502/scripts")
 FILES = {
@@ -18,9 +18,16 @@ FILES = {
 }
 
 
+STEPS = {"install.sh": 1200, "db.sh": 120, "start.sh": 300, "incident.sh": 90, "cleanup.sh": 90}
+
+
 def preflight():
-    for path in [*FILES.values(), *(Path("scripts") / name for name in
-                 ("install.sh", "db.sh", "start.sh", "cleanup.sh", "incident.sh", "check.py"))]:
+    for service in ("VMnetDHCP", "VMware NAT Service"):
+        state = run("powershell", "-NoProfile", "-NonInteractive", "-Command",
+                    f"(Get-Service -Name '{service}' -ErrorAction SilentlyContinue).Status")
+        if state.strip() != "Running":
+            raise LabError(f"Нужна запущенная служба {service}.")
+    for path in [*FILES.values(), *(Path("scripts") / name for name in (*STEPS, "check.py"))]:
         if not path.is_file():
             raise LabError("Неполная копия лаборатории. Проверьте файлы проекта.")
     for host in ("archive.ubuntu.com", "security.ubuntu.com", "registry-1.docker.io",
@@ -46,10 +53,10 @@ def upload(vm):
         raise LabError("Не удалось передать файлы по SSH.")
 
 
-def step(vm, script, timeout):
+def step(vm, script):
     content = Path("scripts", script).read_text(encoding="utf-8")
     return guest.ssh(vm.work, "cd /opt/orders && sudo -n bash -s >>/tmp/gateway-setup.log 2>&1",
-                     content, timeout=timeout).returncode
+                     content, timeout=STEPS[script]).returncode
 
 
 def check(vm, *, silent=False):
@@ -66,15 +73,15 @@ def prepare(vm):
     guest.wait_boot(vm)
     upload(vm)
     print("Подготовка пакетов и образов внутри ВМ…", flush=True)
-    if step(vm, "install.sh", 1200):
+    if step(vm, "install.sh"):
         raise LabError("Не удалось установить зависимости в ВМ. Проверьте NAT и доступ к репозиториям.")
-    if step(vm, "db.sh", 100):
+    if step(vm, "db.sh"):
         raise LabError("База данных не готова.")
     print("База данных готова.", flush=True)
-    if step(vm, "start.sh", 260) or check(vm, silent=True):
+    if step(vm, "start.sh") or check(vm, silent=True):
         raise LabError("Не подтверждена штатная работа стенда.")
     print("Штатная работа подтверждена.", flush=True)
-    if step(vm, "incident.sh", 90):
+    if step(vm, "incident.sh"):
         raise LabError("Не удалось подтвердить исходный сбой.")
     print("Симптом воспроизведён. HTTP 502.")
 
@@ -82,7 +89,7 @@ def prepare(vm):
 def teardown(vm):
     if (vm.work / "ssh.config").exists() and vm.running():
         try:
-            if not step(vm, "cleanup.sh", 60):
+            if not step(vm, "cleanup.sh"):
                 return
         except LabError:
             pass
