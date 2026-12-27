@@ -54,9 +54,14 @@ class Fixture(unittest.TestCase):
 
 
 class Commands(Fixture):
-    def test_virtualbox_preflight(self):
-        stub = self.root / ("VBoxManage.cmd" if os.name == "nt" else "VBoxManage")
+    def virtualbox_stub(self):
         self.env["PATH"] = str(self.root) + os.pathsep + os.environ["PATH"]
+        stub = self.root / ("VBoxManage.cmd" if os.name == "nt" else "VBoxManage")
+        stub.touch(mode=0o755)
+        return stub
+
+    def test_virtualbox_preflight(self):
+        stub = self.virtualbox_stub()
         (self.root / "ubuntu-24.04-server-cloudimg-amd64.vmdk").write_bytes(b"wrong image")
         for version, hw, reason in [
             ("6.1.50r161033", "yes", "VirtualBox 7"),
@@ -68,7 +73,6 @@ class Commands(Fixture):
                 stub.write_text(f'@echo off\nif "%1"=="--version" (echo {version}) else (echo {info})\n')
             else:
                 stub.write_text(f'#!/bin/sh\nif [ "$1" = --version ]; then echo {version}; else echo "{info}"; fi\n')
-                stub.chmod(0o755)
             for shell in SHELLS:
                 with self.subTest(version=version, shell=shell[0]):
                     out = self.cli("start", "--provider", "virtualbox", shell=shell, code=2)
@@ -174,12 +178,11 @@ function Get-NetNeighbor {
         for key in ("vmware", "virtualbox"):
             data["providers"][key]["hosts"] = [platform.system()]
         data["providers"] = {key: data["providers"][key] for key in ("vmware", "virtualbox")}
-        for tool in ("vmrun", "vmware-vdiskmanager", "VBoxManage"):
+        for tool in ("vmrun", "vmware-vdiskmanager"):
             cmd = self.root / (tool + ".cmd" if os.name == "nt" else tool)
             cmd.write_text("@exit /b 0" if os.name == "nt" else "#!/bin/sh\nexit 0")
             cmd.chmod(0o755)
-        self.env["PATH"] = str(self.root) + os.pathsep + os.environ["PATH"]
-        box = self.root / ("VBoxManage.cmd" if os.name == "nt" else "VBoxManage")
+        box = self.virtualbox_stub()
         box.write_text("@echo 7.1.8r168469" if os.name == "nt" else "#!/bin/sh\necho 7.1.8r168469\n")
         probe = self.root / ("vmrun.cmd" if os.name == "nt" else "vmrun")
         ok = probe.read_text()
@@ -252,9 +255,9 @@ esac
         record.write_text(json.dumps({"provider": "virtualbox", "id": uid, "port": 12345}))
         self.addCleanup(record.unlink, missing_ok=True)
         info = self.lab / "info.txt"
-        info.write_text(f'name="{name}"\nCfgFile="{work / name / (name + ".vbox")}"\n'
-                        f'VMState="running"\n"IDE-0-0"="{work}/disk.vdi.backup"\n')
-        stub = self.root / ("VBoxManage.cmd" if os.name == "nt" else "VBoxManage")
+        base = (f'name="{name}"\nCfgFile="{work / name / (name + ".vbox")}"\n'
+                'VMState="running"\nstoragecontrollername0="IDE"\n')
+        stub = self.virtualbox_stub()
         if os.name == "nt":
             stub.write_text(f'@echo off\nif "%1"=="list" (echo {uid}& exit /b 0)\n'
                             'if "%1"=="showvminfo" (type info.txt & exit /b 0)\n'
@@ -262,11 +265,13 @@ esac
         else:
             stub.write_text(f'#!/bin/sh\ncase "$1" in\nlist) echo {uid};;\n'
                             'showvminfo) cat info.txt;;\n*) touch modified;;\nesac\n')
-            stub.chmod(0o755)
-        self.env["PATH"] = str(self.root) + os.pathsep + os.environ["PATH"]
-        self.assertIn("Принадлежность", self.cli("destroy", code=2))
-        self.assertFalse((self.lab / "modified").exists())
-        self.assertTrue(record.exists())
+        for extra in [f'"IDE-0-0"="{work}/disk.vdi.backup"',
+                      'storagecontrollername1="Extra=SATA"\n"Extra=SATA-0-0"="/tmp/other.vdi"']:
+            info.write_text(base + extra + "\n")
+            for shell in SHELLS:
+                self.assertIn("Принадлежность", self.cli("destroy", code=2, shell=shell))
+                self.assertFalse((self.lab / "modified").exists())
+                self.assertTrue(record.exists())
 
     def test_foreign_attempt(self):
         state = self.lab / ".state"
