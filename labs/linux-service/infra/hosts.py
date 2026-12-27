@@ -73,10 +73,15 @@ def preflight(provider, driver):
     spec = PROVIDERS[provider]
     if platform.system() not in spec["hosts"]:
         raise LabError("нужна ОС " + " / ".join(spec["hosts"]).replace("Darwin", "macOS"))
-    if platform.machine().lower() not in ("amd64", "x86_64") or (
-        sys.platform == "darwin" and run("sysctl", "-in", "hw.optional.arm64") == "1"
-    ):
-        raise LabError("нужны хост и образ x86-64")
+    arch = platform.machine().lower()
+    if arch == "amd64":
+        arch = "x86_64"
+    if sys.platform == "darwin" and run("sysctl", "-in", "hw.optional.arm64") == "1":
+        arch = "arm64"  # Rosetta can report an Intel process on Apple Silicon.
+    if arch not in spec["architectures"]:
+        raise LabError(f"архитектура хоста {arch}, нужны {' / '.join(spec['architectures'])}")
+    if arch != "x86_64":
+        raise LabError("для образа Ubuntu amd64 нужен хост x86-64")
     driver.probe(provider)
     for command in ("ssh", "ssh-keygen"):
         tool(command)

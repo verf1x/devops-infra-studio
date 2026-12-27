@@ -162,6 +162,20 @@ function Get-NetNeighbor {
         self.assertTrue((work.parent / "attempt.json").exists())
         self.assertTrue((work / "owner").exists())
 
+    def test_virtualbox_architecture(self):
+        manifest = self.lab / "lab.yaml"
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        data["providers"]["virtualbox"]["architectures"] = ["unsupported"]
+        manifest.write_text(json.dumps(data))
+        stub = self.virtualbox_stub()
+        stub.write_text("@echo unexpected-probe 1>&2\n@exit /b 1" if os.name == "nt"
+                        else "#!/bin/sh\necho unexpected-probe >&2\nexit 1")
+        for shell in SHELLS:
+            out = self.cli("start", "--provider", "virtualbox", shell=shell, code=2)
+            self.assertIn("unsupported", out)
+            self.assertNotIn("unexpected-probe", out)
+            self.assertFalse((self.lab / ".state/attempt.json").exists())
+
     def test_select(self):
         for shell in SHELLS:
             out = self.cli("start", shell=shell, code=2)
@@ -171,7 +185,7 @@ function Get-NetNeighbor {
             self.assertFalse((self.lab / ".state/attempt.json").exists())
             self.assertIn("недоступна", self.cli("check", shell=shell, code=2))
 
-    def test_multiple(self):
+    def provider_fixture(self):
         # A temporary catalog and CLI stubs prevent creating any real machines.
         manifest = self.lab / "lab.yaml"
         data = json.loads(manifest.read_text(encoding="utf-8"))
@@ -184,6 +198,41 @@ function Get-NetNeighbor {
             cmd.chmod(0o755)
         box = self.virtualbox_stub()
         box.write_text("@echo 7.1.8r168469" if os.name == "nt" else "#!/bin/sh\necho 7.1.8r168469\n")
+        return manifest, data
+
+    def test_terminal_choice(self):
+        if sys.platform == "win32" or not BASH:
+            self.skipTest("Нужен псевдотерминал и Bash")
+        manifest, data = self.provider_fixture()
+        image = self.root / "ubuntu-24.04-server-cloudimg-amd64.vmdk"
+        image.write_bytes(b"fixture")
+        data["images"]["vmdk"] = hashlib.sha256(image.read_bytes()).hexdigest()
+        manifest.write_text(json.dumps(data))
+        # Stop at the first disk operation, before launching a guest.
+        (self.root / "vmware-vdiskmanager").write_text("#!/bin/sh\nexit 3\n")
+        (self.root / "VBoxManage").write_text(
+            '#!/bin/sh\n[ "$1" = clonemedium ] && exit 3\necho 7.1.8r168469\n')
+        record = self.lab / ".state/attempt.json"
+        for answer, provider in [("0", None), ("2", "virtualbox"), ("vmware", "vmware")]:
+            master, slave = os.openpty()
+            try:
+                os.write(master, (answer + "\n").encode())
+                result = subprocess.run([BASH, "lab.sh", "start", "linux-service"], cwd=self.root,
+                                        env=self.env, stdin=slave, stdout=slave, stderr=subprocess.PIPE,
+                                        timeout=30)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                if provider is None:
+                    self.assertIn("не выбран", result.stderr.decode())
+                    self.assertFalse(record.exists())
+                else:
+                    self.assertEqual(json.loads(record.read_text())["provider"], provider)
+                    self.cli("destroy")
+            finally:
+                os.close(master)
+                os.close(slave)
+
+    def test_multiple(self):
+        manifest, data = self.provider_fixture()
         probe = self.root / ("vmrun.cmd" if os.name == "nt" else "vmrun")
         ok = probe.read_text()
         probe.write_text("@echo vmrun-unavailable 1>&2\n@exit /b 1" if os.name == "nt"
@@ -201,8 +250,9 @@ function Get-NetNeighbor {
         manifest.write_text(json.dumps(data))
         for shell in SHELLS:
             out = self.cli("start", shell=shell, code=2)
-            self.assertIn("--provider", out)
-            self.assertIn("vmware, virtualbox", out)
+            self.assertIn("--provider vmware", out)
+            self.assertIn("--provider virtualbox", out)
+            self.assertNotIn("--provider hyperv", out)
         self.assertFalse((self.lab / ".state/attempt.json").exists())
 
         # Only one compatible host remains. Stop at the disk conversion boundary.
