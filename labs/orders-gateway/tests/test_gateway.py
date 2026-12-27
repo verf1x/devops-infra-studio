@@ -75,27 +75,32 @@ class Gateway(unittest.TestCase):
         self.assertIn(entry[2], self.cli("status"))
         self.assertIn("learner", self.ssh(entry, "id -un"))
         self.assertIn("502", self.ssh(entry, "curl -so /dev/null -w '%{http_code}' http://127.0.0.1:8080/orders/seed-1"))
-        self.cli("check", 1)
-        self.ssh(entry, (self.lab / "solution/solve.sh").read_text())
-        self.cli("check")
-        self.assertIn(entry[2], self.cli("start"))
-        self.cli("check")
+        self.assertIn("[-] Исходный заказ", self.cli("check", 1))
         # A page with the right seed data alone cannot demonstrate write-through.
-        self.ssh(entry, """sudo cp /etc/nginx/conf.d/orders.conf /tmp/original.conf
-sudo tee /etc/nginx/conf.d/orders.conf >/dev/null <<'END'
+        self.ssh(entry, """sudo tee /etc/nginx/conf.d/orders.conf >/dev/null <<'END'
 server { listen 127.0.0.1:8080; location / { return 200 '{"id":"seed-1","item":"tea"}'; } }
 END
 sudo systemctl reload nginx
 sleep 1""")
-        self.assertIn("[+] Исходный заказ", self.cli("check", 1))
-        self.ssh(entry, """sudo mv /tmp/original.conf /etc/nginx/conf.d/orders.conf
-sudo systemctl reload nginx
-cd /opt/orders && sudo docker compose stop prometheus""")
-        self.cli("check", 1)
+        partial = self.cli("check", 1)
+        self.assertIn("[+] Исходный заказ", partial)
+        self.assertIn("[-] Создание и чтение", partial)
+        reset = self.cli("reset")
+        self.assertNotIn(entry[2], reset)
+        entry = reset.splitlines()[-1].split()
+        self.ssh(entry, (self.lab / "solution/solve.sh").read_text())
+        self.cli("check")
+        self.cli("check")
+        self.assertIn(entry[2], self.cli("start"))
+        self.cli("check")
+        self.ssh(entry, "cd /opt/orders && sudo docker compose stop prometheus")
+        self.assertIn("[-] Метрики", self.cli("check", 1))
         reset = self.cli("reset")
         self.assertNotIn(entry[2], reset)
         self.assertIn("HTTP 502", reset)
-        self.cli("check", 1)
+        entry = reset.splitlines()[-1].split()
+        self.assertIn("502", self.ssh(entry, "curl -so /dev/null -w '%{http_code}' http://127.0.0.1:8080/orders/seed-1"))
+        self.assertIn("[-] Исходный заказ", self.cli("check", 1))
         self.cli("destroy")
         self.cli("destroy")
         self.cli("check", 2)
