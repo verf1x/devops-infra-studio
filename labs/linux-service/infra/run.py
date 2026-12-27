@@ -21,18 +21,24 @@ def choose(requested):
         else:
             ready.append(provider)
     if not ready:
-        raise LabError("Нет подходящей среды. " + " | ".join(errors))
+        if requested:
+            raise LabError(errors[0])
+        raise LabError("Нет подходящей среды. Достаточно одного из перечисленных гипервизоров.\n  "
+                       + "\n  ".join(errors))
     if len(ready) == 1:
         return ready[0]
-    options = ", ".join(ready)
-    if sys.stdin.isatty() and sys.stdout.isatty():
-        try:
-            selected = input(f"Выберите гипервизор ({options}): ").strip()
-        except EOFError:
-            selected = ""
-        if selected in ready:
-            return selected
-    raise LabError(f"Укажите --provider. Подходят {options}.")
+    options = "\n".join(f"  {number}. --provider {name}" for number, name in enumerate(ready, 1))
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        raise LabError(f"Повторите команду с одним из вариантов:\n{options}")
+    print(f"Доступные гипервизоры:\n{options}")
+    try:
+        selected = input("Введите номер или название гипервизора: ").strip()
+    except EOFError:
+        selected = ""
+    for number, name in enumerate(ready, 1):
+        if selected in (str(number), name):
+            return name
+    raise LabError("Гипервизор не выбран. Стенд не создан.")
 
 
 def save(state):
