@@ -1,6 +1,6 @@
 ---
 version: 1
-status: draft
+status: approved
 ---
 
 # Заказы недоступны после обновления
