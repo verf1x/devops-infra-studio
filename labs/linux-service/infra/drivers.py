@@ -91,6 +91,10 @@ class VMware(Machine):
 class VirtualBox(Machine):
     @staticmethod
     def probe(provider):
+        version = run("VBoxManage", "--version")
+        major = re.search(r"^(\d+)\.", version, re.MULTILINE)
+        if not major or int(major[1]) < 7:
+            raise LabError("нужен VirtualBox 7 или новее")
         info = run("VBoxManage", "list", "hostinfo")
         if "supports HW virtualization: no" in info:
             raise LabError("нет аппаратной виртуализации")
@@ -157,7 +161,15 @@ class VirtualBox(Machine):
         if self.uid in self.cmd("list", "vms"):
             info = self.info().replace("\\\\", "\\")
             expected = self.work / self.name / (self.name + ".vbox")
-            self.require(f'CfgFile="{expected}"' in info and f'name="{self.name}"' in info)
+            fields = dict(re.findall(r'^"?([^"=\n]+)"?="(.*)"$', info, re.MULTILINE))
+            self.require(fields.get("CfgFile") == str(expected) and fields.get("name") == self.name)
+            # Interrupted creation can leave empty slots. Never power off a VM with foreign media.
+            slots = {"IDE-0-0": self.work / "disk.vdi", "IDE-1-0": self.iso}
+            controllers = {"IDE"} | {v for k, v in fields.items() if k.startswith("storagecontrollername")}
+            for key, value in fields.items():
+                slot = re.fullmatch(r"(.+)-[0-9]+-[0-9]+", key)
+                if slot and slot[1] in controllers and value not in ("none", "emptydrive"):
+                    self.require(key in slots and Path(value) == slots[key])
             if 'VMState="running"' in info or 'VMState="paused"' in info:
                 self.cmd("controlvm", self.uid, "poweroff")
                 time.sleep(1)
