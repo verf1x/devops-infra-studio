@@ -30,8 +30,8 @@ class Machine:
         self.iso = work / "seed.iso"
         spec = PROVIDERS[self.provider]
         self.cpus = str(cpu_count(spec))
-        self.memory = str(spec["memory_mib"])
-        self.disk_mib = str(spec["disk_mib"])
+        self.memory = str(spec.get("guest_memory_mib", spec["memory_mib"]))
+        self.disk_mib = str(spec.get("guest_disk_mib", spec["disk_mib"]))
 
     @staticmethod
     def parameters():
@@ -78,9 +78,23 @@ class VMware(Machine):
 
     def address(self):
         try:
-            return private_ip(self.command("getGuestIPAddress", self.vmx))
+            address = private_ip(self.command("getGuestIPAddress", self.vmx))
         except LabError:
-            return None
+            address = None
+        if address or os.name != "nt":
+            return address
+        # Tools can lag behind DHCP. SSH still verifies this attempt's host key.
+        try:
+            config = self.vmx.read_text(encoding="utf-8")
+            mac = re.search(r'(?im)^ethernet0[.]generatedAddress *= *"([0-9a-f:]{17})"', config)
+            if mac:
+                leases = Path(os.environ["ProgramData"]) / "VMware/vmnetdhcp.leases"
+                for block in reversed(leases.read_text(errors="replace").split("lease ")):
+                    if f"hardware ethernet {mac[1].lower()};" in block.lower():
+                        return private_ip(block.partition("{")[0])
+        except OSError:
+            pass
+        return None
 
     def destroy(self):
         if self.running():

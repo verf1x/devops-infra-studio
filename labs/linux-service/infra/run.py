@@ -6,16 +6,19 @@ import uuid
 
 import guest
 from drivers import DRIVERS
-from hosts import LAB, PROVIDERS, STATE, LabError, image_path, preflight
+from hosts import LAB, PROVIDERS, STATE, LabError, check_capacity, image_path, preflight
 
+LAB_ID = LAB["id"]
 RECORD = STATE / "attempt.json"
 
 
-def choose(requested):
+def choose(requested, exercise, reclaim_mib=0):
     ready, errors = [], []
     for provider in [requested] if requested else PROVIDERS:
         try:
-            preflight(provider, DRIVERS[provider])
+            preflight(provider, DRIVERS[provider], reclaim_mib)
+            if hasattr(exercise, "preflight"):
+                exercise.preflight()
         except (LabError, OSError) as exc:
             errors.append(f"{provider} — {exc}")
         else:
@@ -64,7 +67,7 @@ def machine(state):
     return DRIVERS[state["provider"]](work, state)
 
 
-def create(provider):
+def create(provider, exercise):
     state = {"provider": provider, "id": str(uuid.uuid4()), "ready": False}
     state.update(DRIVERS[provider].parameters())
     work = STATE / state["id"]
@@ -73,11 +76,11 @@ def create(provider):
     save(state)
     vm = machine(state)
     try:
-        guest.seed(work)
+        guest.seed(work, LAB_ID)
         vm.create(image_path(provider))
-        guest.prepare(vm)
+        exercise.prepare(vm)
     except (Exception, KeyboardInterrupt):
-        print("Запуск прерван. Для очистки выполните destroy linux-service.", file=sys.stderr)
+        print(f"Запуск прерван. Для очистки выполните destroy {LAB_ID}.", file=sys.stderr)
         raise
     state["ready"] = True
     save(state)
@@ -99,7 +102,9 @@ def finish_cleanup(state):
     RECORD.unlink()
 
 
-def destroy(vm, state):
+def destroy(vm, state, exercise):
+    if hasattr(exercise, "teardown"):
+        exercise.teardown(vm)
     vm.destroy()
     state["detached"] = True
     save(state)
@@ -107,49 +112,51 @@ def destroy(vm, state):
     print("Стенд удалён.")
 
 
-def main(action, requested):
+def main(action, requested, exercise=guest):
     vm = None
     state = json.loads(RECORD.read_text()) if RECORD.exists() else None
     if state is not None and state.get("detached") is True:
         if action not in ("destroy", "reset", "start"):
-            raise LabError("Удаление прервано. Завершите destroy linux-service.")
+            raise LabError(f"Удаление прервано. Завершите destroy {LAB_ID}.")
         finish_cleanup(state)
         state = None
     if state is not None:
         vm = machine(state)
         if requested and requested != vm.provider:
-            raise LabError(f"Текущая попытка использует {vm.provider}. Сначала выполните destroy linux-service.")
+            raise LabError(f"Текущая попытка использует {vm.provider}. Сначала выполните destroy {LAB_ID}.")
         if action == "destroy":
-            destroy(vm, state)
+            destroy(vm, state, exercise)
             return 0
         if action == "reset":
-            provider = choose(vm.provider)
+            reclaim = int(vm.memory) if vm.running() else 0
+            provider = choose(vm.provider, exercise, reclaim)
             print("Изменения ВМ будут потеряны. Сеансы SSH закроются.", flush=True)
-            destroy(vm, state)
-            vm = create(provider)
+            destroy(vm, state, exercise)
+            check_capacity(PROVIDERS[provider])
+            vm = create(provider, exercise)
         elif not state["ready"] or not vm.running():
-            raise LabError("Стенд не готов. Выполните reset или destroy linux-service.")
+            raise LabError(f"Стенд не готов. Выполните reset или destroy {LAB_ID}.")
         elif action == "check":
-            return guest.check(vm)
+            return exercise.check(vm)
         elif action in ("status", "start"):
             address = vm.address()
             if not address:
                 raise LabError("Не получен адрес ВМ. Проверьте сеть гипервизора.")
             guest.configure(vm.work, address, vm.port)
     elif action in ("start", "reset"):
-        vm = create(choose(requested))
+        vm = create(choose(requested, exercise), exercise)
     elif action == "check":
-        raise LabError("Проверка недоступна. Сначала выполните start linux-service.")
+        raise LabError(f"Проверка недоступна. Сначала выполните start {LAB_ID}.")
     else:
         print("Стенд отсутствует.")
         return 0
     print(f"Стенд запущен ({vm.provider}).", LAB["goal"])
     print("Вход из корня проекта:")
-    print(f"ssh -F labs/linux-service/.state/{vm.uid}/ssh.config studio")
+    print(f"ssh -F labs/{LAB_ID}/.state/{vm.uid}/ssh.config studio")
     return 0
 
 
-if __name__ == "__main__":
+def cli(exercise=guest):
     try:
         if STATE != Path.cwd() / ".state":
             raise LabError("Нельзя использовать ссылку вместо каталога состояния.")
@@ -161,7 +168,11 @@ if __name__ == "__main__":
             else:
                 import fcntl
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            sys.exit(main(*sys.argv[1:]))
+            sys.exit(main(*sys.argv[1:], exercise=exercise))
     except (LabError, OSError, ValueError, KeyError, TypeError) as error:
-        print(f"linux-service — {error}", file=sys.stderr)
+        print(f"{LAB_ID} — {error}", file=sys.stderr)
         sys.exit(2)
+
+
+if __name__ == "__main__":
+    cli()

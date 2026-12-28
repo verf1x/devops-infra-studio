@@ -69,7 +69,7 @@ def cpu_count(spec):
     return spec.get("cpus_by_host", {}).get(platform.system(), spec["cpus"])
 
 
-def preflight(provider, driver):
+def preflight(provider, driver, reclaim_mib=0):
     spec = PROVIDERS[provider]
     if platform.system() not in spec["hosts"]:
         raise LabError("нужна ОС " + " / ".join(spec["hosts"]).replace("Darwin", "macOS"))
@@ -88,14 +88,18 @@ def preflight(provider, driver):
     for module in ("psutil", "pycdlib"):
         if importlib.util.find_spec(module) is None:
             raise LabError(f"нет {module}, см. requirements.txt")
-    import psutil
-    cpus = cpu_count(spec)
-    if (os.cpu_count() or 0) < cpus or psutil.virtual_memory().available < spec["memory_mib"] * 2**20:
-        raise LabError(f"нужны {cpus} vCPU и {spec['memory_mib']} МиБ свободной памяти")
-    if shutil.disk_usage(".").free < spec["disk_mib"] * 2**20:
-        raise LabError(f"нужно {spec['disk_mib']} МиБ свободного места на диске")
+    check_capacity(spec, reclaim_mib)
     image = image_path(provider)
     if not image.is_file():
         raise LabError(f"нет образа {image.name}, см. STUDIO_IMAGE_DIR")
     if image.is_relative_to(STATE) or digest(image) != LAB["images"][spec["image"]]:
         raise LabError("образ несовместим или не совпадает SHA-256")
+
+
+def check_capacity(spec, reclaim_mib=0):
+    import psutil
+    cpus = cpu_count(spec)
+    if (os.cpu_count() or 0) < cpus or psutil.virtual_memory().available < (spec["memory_mib"] - reclaim_mib) * 2**20:
+        raise LabError(f"нужны {cpus} vCPU и {spec['memory_mib']} МиБ свободной памяти")
+    if shutil.disk_usage(".").free < spec["disk_mib"] * 2**20:
+        raise LabError(f"нужно {spec['disk_mib']} МиБ свободного места на диске")
